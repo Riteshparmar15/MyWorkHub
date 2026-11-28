@@ -31,7 +31,7 @@ export function TaskKanban({
         return (
           <section
             key={status}
-            className="rounded-2xl border border-border bg-muted/30 p-3"
+            className="rounded-lg border border-border bg-muted/30 p-3"
             onDragOver={(event) => event.preventDefault()}
             onDrop={(event) => {
               event.preventDefault()

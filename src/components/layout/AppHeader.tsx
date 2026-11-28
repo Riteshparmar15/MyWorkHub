@@ -5,6 +5,7 @@ import { ThemeToggle } from '@/components/common/ThemeToggle'
 import { NotificationPanel } from '@/components/layout/NotificationPanel'
 import { QuickCreateMenu } from '@/components/layout/QuickCreateMenu'
 import { SearchCommand, SearchTrigger } from '@/components/layout/SearchCommand'
+import { ShortcutsHelp } from '@/components/layout/ShortcutsHelp'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import {
@@ -46,6 +47,7 @@ export function AppHeader() {
   const crumbs = breadcrumbFor(location.pathname)
   const { setMobileOpen } = useSidebar()
   const [searchOpen, setSearchOpen] = useState(false)
+  const [shortcutsOpen, setShortcutsOpen] = useState(false)
   const [profile, setProfile] = useState(() => loadSettings())
 
   useEffect(() => {
@@ -56,6 +58,7 @@ export function AppHeader() {
 
   useKeyboardShortcuts({
     onQuickCreateTask: () => navigate('/tasks?create=1'),
+    onOpenShortcuts: () => setShortcutsOpen(true),
   })
 
   return (
@@ -85,9 +88,14 @@ export function AppHeader() {
                 <h1 className="truncate font-medium text-foreground">{crumbs[1].label}</h1>
               </nav>
             ) : (
-              <h1 className="truncate text-[15px] font-medium tracking-tight text-foreground">
-                {page.title}
-              </h1>
+              <div className="min-w-0">
+                <h1 className="truncate text-[15px] font-medium tracking-tight text-foreground">
+                  {page.title}
+                </h1>
+                <p className="hidden truncate text-[11px] text-muted-foreground xl:block">
+                  {page.description}
+                </p>
+              </div>
             )}
           </div>
 
@@ -134,10 +142,10 @@ export function AppHeader() {
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={() => navigate('/settings')}>
-                  Profile settings
+                  Profile & preferences
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => navigate('/settings')}>
-                  Preferences
+                  Data & backup
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => navigate('/analytics')}>
                   Analytics
@@ -148,6 +156,7 @@ export function AppHeader() {
         </div>
       </header>
       <SearchCommand open={searchOpen} onOpenChange={setSearchOpen} />
+      <ShortcutsHelp open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
     </>
   )
 }

@@ -70,7 +70,7 @@ export function ProjectDetailPage() {
         }
       />
 
-      <section className="grid gap-4 rounded-2xl border border-border bg-card p-5 shadow-card sm:grid-cols-2 lg:grid-cols-4">
+      <section className="grid gap-4 rounded-lg border border-border bg-card p-5 shadow-card sm:grid-cols-2 lg:grid-cols-4">
         <div>
           <p className="text-xs text-muted-foreground">Status</p>
           <div className="mt-2">
@@ -102,12 +102,12 @@ export function ProjectDetailPage() {
 
       <section className="space-y-3">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="text-base font-semibold text-foreground">
+          <h2 className="text-[15px] font-medium text-foreground">
             Related tasks ({relatedTasks.length})
           </h2>
         </div>
         {relatedTasks.length === 0 ? (
-          <p className="rounded-2xl border border-dashed border-border px-4 py-10 text-center text-sm text-muted-foreground">
+          <p className="rounded-lg border border-dashed border-border px-4 py-10 text-center text-sm text-muted-foreground">
             No related tasks yet. Add one to start executing.
           </p>
         ) : (

@@ -26,7 +26,7 @@ export function ProgressBar({
       ) : null}
       <div className="h-2 overflow-hidden rounded-full bg-muted">
         <motion.div
-          className={cn('h-full rounded-full bg-primary', barClassName)}
+          className={cn('h-full rounded-full bg-brand-teal', barClassName)}
           initial={{ width: 0 }}
           animate={{ width: `${clamped}%` }}
           transition={{ duration: 0.55, ease: 'easeOut' }}

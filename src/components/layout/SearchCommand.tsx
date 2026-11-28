@@ -28,6 +28,8 @@ type SearchResult = {
   group: string
 }
 
+const GROUP_ORDER = ['Quick create', 'Pages', 'Tasks', 'Projects', 'Notes', 'Clients'] as const
+
 export function SearchCommand({ open, onOpenChange }: SearchCommandProps) {
   const navigate = useNavigate()
   const { tasks, projects, notes, clients } = useWorkspace()
@@ -86,17 +88,43 @@ export function SearchCommand({ open, onOpenChange }: SearchCommandProps) {
       group: 'Clients',
     }))
 
-    const all = [...pages, ...actions, ...taskResults, ...projectResults, ...noteResults, ...clientResults]
-    if (!q) return all.slice(0, 12)
-    return all
-      .filter(
-        (item) =>
-          item.title.toLowerCase().includes(q) ||
-          item.description.toLowerCase().includes(q) ||
-          item.group.toLowerCase().includes(q),
-      )
-      .slice(0, 20)
+    const all = [
+      ...actions,
+      ...pages,
+      ...taskResults,
+      ...projectResults,
+      ...noteResults,
+      ...clientResults,
+    ]
+
+    const filtered = !q
+      ? all.filter((item) => item.group === 'Quick create' || item.group === 'Pages').slice(0, 14)
+      : all
+          .filter(
+            (item) =>
+              item.title.toLowerCase().includes(q) ||
+              item.description.toLowerCase().includes(q) ||
+              item.group.toLowerCase().includes(q),
+          )
+          .slice(0, 24)
+
+    return filtered.sort(
+      (a, b) => GROUP_ORDER.indexOf(a.group as (typeof GROUP_ORDER)[number]) -
+        GROUP_ORDER.indexOf(b.group as (typeof GROUP_ORDER)[number]),
+    )
   }, [query, tasks, projects, notes, clients])
+
+  const grouped = useMemo(() => {
+    const map = new Map<string, SearchResult[]>()
+    for (const item of results) {
+      const list = map.get(item.group) ?? []
+      list.push(item)
+      map.set(item.group, list)
+    }
+    return GROUP_ORDER.map((group) => ({ group, items: map.get(group) ?? [] })).filter(
+      (entry) => entry.items.length > 0,
+    )
+  }, [results])
 
   useEffect(() => {
     if (!open) {
@@ -131,19 +159,21 @@ export function SearchCommand({ open, onOpenChange }: SearchCommandProps) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="overflow-hidden p-0 sm:max-w-lg">
+      <DialogContent className="gap-0 overflow-hidden p-0 sm:max-w-lg">
         <DialogHeader className="sr-only">
           <DialogTitle>Search MyWorkHub</DialogTitle>
           <DialogDescription>Jump to pages, tasks, projects, notes, and clients</DialogDescription>
         </DialogHeader>
         <div className="flex items-center gap-2 border-b border-border px-3">
-          <Search className="h-4 w-4 text-muted-foreground" />
+          <Search className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
           <Input
             autoFocus
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search pages, tasks, notes, clients..."
-            className="h-12 border-0 shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
+            placeholder="Search or jump to..."
+            className="h-11 border-0 bg-transparent shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
+            aria-autocomplete="list"
+            aria-controls="search-command-results"
             onKeyDown={(event) => {
               if (event.key === 'ArrowDown') {
                 event.preventDefault()
@@ -159,43 +189,58 @@ export function SearchCommand({ open, onOpenChange }: SearchCommandProps) {
               }
             }}
           />
-          <kbd className="hidden rounded-md border border-border bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground sm:inline-block">
+          <kbd className="hidden rounded border border-border bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground sm:inline-block">
             ESC
           </kbd>
         </div>
-        <div className="max-h-80 overflow-y-auto p-2">
+        <div id="search-command-results" className="max-h-80 overflow-y-auto p-1.5" role="listbox">
           {results.length === 0 ? (
-            <p className="px-3 py-8 text-center text-sm text-muted-foreground">No matches found.</p>
+            <p className="px-3 py-10 text-center text-body text-muted-foreground">
+              No matches. Try a page name, task, or client.
+            </p>
           ) : (
-            results.map((item, index) => (
-              <button
-                key={item.id}
-                type="button"
-                onMouseEnter={() => {
-                  setActiveIndex(index)
-                  prefetchRoute(item.href)
-                }}
-                onClick={() => go(item.href)}
-                className={cn(
-                  'flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left transition-colors',
-                  index === activeIndex ? 'bg-muted' : 'hover:bg-muted/70',
-                )}
-              >
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center justify-between gap-3">
-                    <p className="truncate text-sm font-medium text-foreground">{item.title}</p>
-                    <span className="shrink-0 text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
-                      {item.group}
-                    </span>
-                  </div>
-                  <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">{item.description}</p>
-                </div>
-              </button>
+            grouped.map(({ group, items }) => (
+              <div key={group} className="mb-1">
+                <p className="text-label px-2.5 py-1.5">{group}</p>
+                {items.map((item) => {
+                  const index = results.findIndex((result) => result.id === item.id)
+                  const isActive = index === activeIndex
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      role="option"
+                      aria-selected={isActive}
+                      onMouseEnter={() => {
+                        setActiveIndex(index)
+                        prefetchRoute(item.href)
+                      }}
+                      onClick={() => go(item.href)}
+                      className={cn(
+                        'flex w-full items-start gap-3 rounded-md px-2.5 py-2 text-left transition-ui',
+                        isActive ? 'bg-nav-active' : 'hover:bg-hover',
+                      )}
+                    >
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-[13px] font-medium text-foreground">
+                          {item.title}
+                        </p>
+                        <p className="mt-0.5 line-clamp-1 text-[11px] text-muted-foreground">
+                          {item.description}
+                        </p>
+                      </div>
+                    </button>
+                  )
+                })}
+              </div>
             ))
           )}
         </div>
         <div className="border-t border-border px-3 py-2 text-[11px] text-muted-foreground">
-          Tip: Ctrl/Cmd+K search · G then D/T/P/C/N/I/M · Ctrl/Cmd+N new task
+          <span className="hidden sm:inline">
+            ↑↓ navigate · Enter open · Ctrl/Cmd+K toggle · ? shortcuts
+          </span>
+          <span className="sm:hidden">Enter to open · Esc to close</span>
         </div>
       </DialogContent>
     </Dialog>
@@ -214,7 +259,7 @@ export function SearchTrigger({ onOpen }: SearchTriggerProps) {
       className="h-8 w-full max-w-sm justify-start gap-2 rounded-md border-border bg-card px-2.5 text-muted-foreground shadow-none hover:bg-hover"
     >
       <Search className="h-3.5 w-3.5" />
-      <span className="flex-1 truncate text-left text-[13px]">Search...</span>
+      <span className="flex-1 truncate text-left text-[13px]">Search workspace...</span>
       <kbd className="hidden items-center gap-1 rounded border border-border bg-surface-secondary px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground sm:inline-flex">
         Ctrl K
       </kbd>

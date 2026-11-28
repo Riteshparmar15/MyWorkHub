@@ -28,13 +28,13 @@ export function ProjectCard({ project, taskCount, onEdit, onDelete }: ProjectCar
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       whileHover={{ y: -2 }}
-      className="rounded-2xl border border-border bg-card p-5 shadow-card transition-colors hover:border-primary/25"
+      className="rounded-lg border border-border bg-card p-5 shadow-card transition-colors hover:border-brand-blue/30"
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <Link
             to={`/projects/${project.id}`}
-            className="text-base font-semibold text-foreground hover:text-primary"
+            className="text-[15px] font-medium text-foreground hover:text-primary"
           >
             {project.name}
           </Link>

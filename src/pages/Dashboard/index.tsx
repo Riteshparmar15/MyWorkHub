@@ -22,26 +22,26 @@ export function DashboardPage() {
   const pendingToday = todayFocus.filter((item) => !item.completed).length
 
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-5 sm:space-y-6">
+    <div className="mx-auto w-full max-w-7xl space-y-4 sm:space-y-5">
       <WelcomeSection completedToday={completedToday} pendingToday={pendingToday} />
 
-      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4 sm:gap-4">
+      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {dashboardStats.map((stat, index) => (
           <StatCard key={stat.id} stat={stat} index={index} />
         ))}
       </section>
 
-      <section className="grid gap-5 lg:grid-cols-[1.4fr_1fr] sm:gap-6">
+      <section className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
         <TodayFocus items={todayFocus} />
         <UpcomingDeadlines items={upcomingDeadlines} />
       </section>
 
-      <section className="grid gap-5 lg:grid-cols-[1.5fr_1fr] sm:gap-6">
+      <section className="grid gap-4 lg:grid-cols-[1.5fr_1fr]">
         <WeeklyProductivityChart data={weeklyProductivity} />
         <RecentActivity items={recentActivity} />
       </section>
 
-      <section className="grid gap-5 lg:grid-cols-2 sm:gap-6">
+      <section className="grid gap-4 lg:grid-cols-2">
         <GoalsHabitsSummary goals={goalSnapshots} habits={habitSnapshots} />
         <QuickNotes notes={quickNotes} />
       </section>

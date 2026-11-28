@@ -25,19 +25,19 @@ export function WeeklyProductivityChart({ data }: WeeklyProductivityChartProps) 
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.28, delay: 0.14 }}
-      className="rounded-2xl border border-border bg-card p-5 shadow-card sm:p-6"
+      className="rounded-lg border border-border bg-card p-4 shadow-card sm:p-5"
     >
-      <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
+      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-base font-semibold text-foreground">Weekly productivity</h2>
-          <p className="mt-0.5 text-sm text-muted-foreground">
+          <h2 className="text-[15px] font-medium text-foreground">Weekly productivity</h2>
+          <p className="mt-0.5 text-[12px] text-muted-foreground">
             {totalCompleted} tasks completed this week
           </p>
         </div>
         <Badge variant="outline">{DASHBOARD_DEMO_LABEL}</Badge>
       </div>
 
-      <div className="h-64 w-full sm:h-72">
+      <div className="h-56 w-full sm:h-64">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={data} barGap={6}>
             <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)" />
@@ -54,32 +54,34 @@ export function WeeklyProductivityChart({ data }: WeeklyProductivityChartProps) 
               tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }}
             />
             <Tooltip
-              cursor={{ fill: 'var(--muted)' }}
+              cursor={{ fill: 'var(--hover)' }}
               contentStyle={{
-                borderRadius: 12,
+                borderRadius: 8,
                 border: '1px solid var(--border)',
                 background: 'var(--card)',
                 color: 'var(--foreground)',
                 boxShadow: 'var(--shadow-elevated)',
+                fontSize: 12,
               }}
             />
             <Legend
-              wrapperStyle={{ fontSize: 12, color: 'var(--muted-foreground)' }}
+              wrapperStyle={{ fontSize: 12, color: 'var(--text-secondary)' }}
               iconType="circle"
             />
             <Bar
               dataKey="planned"
               name="Planned"
-              fill="var(--soft)"
-              radius={[8, 8, 4, 4]}
-              maxBarSize={28}
+              fill="var(--brand-blue)"
+              fillOpacity={0.28}
+              radius={[6, 6, 2, 2]}
+              maxBarSize={24}
             />
             <Bar
               dataKey="completed"
               name="Completed"
-              fill="var(--primary)"
-              radius={[8, 8, 4, 4]}
-              maxBarSize={28}
+              fill="var(--brand-teal)"
+              radius={[6, 6, 2, 2]}
+              maxBarSize={24}
             />
           </BarChart>
         </ResponsiveContainer>

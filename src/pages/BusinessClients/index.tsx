@@ -109,7 +109,7 @@ export function BusinessClientsPage() {
           { label: 'Potential leads', value: leads },
           { label: 'Follow-ups due', value: followUpsDue },
         ].map((stat) => (
-          <div key={stat.label} className="rounded-2xl border border-border bg-card p-4 shadow-card">
+          <div key={stat.label} className="rounded-lg border border-border bg-card p-4 shadow-card">
             <p className="text-sm text-muted-foreground">{stat.label}</p>
             <p className="mt-2 text-3xl font-semibold text-foreground">{stat.value}</p>
           </div>
@@ -165,7 +165,7 @@ export function BusinessClientsPage() {
           ))}
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-2xl border border-border bg-card shadow-card">
+        <div className="overflow-x-auto rounded-lg border border-border bg-card shadow-card">
           <table className="min-w-full text-left text-sm">
             <thead className="border-b border-border bg-muted/40 text-xs uppercase tracking-[0.12em] text-muted-foreground">
               <tr>

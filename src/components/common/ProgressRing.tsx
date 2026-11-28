@@ -7,6 +7,7 @@ type ProgressRingProps = {
   strokeWidth?: number
   className?: string
   label?: string
+  showValue?: boolean
 }
 
 export function ProgressRing({
@@ -15,6 +16,7 @@ export function ProgressRing({
   strokeWidth = 6,
   className,
   label,
+  showValue = true,
 }: ProgressRingProps) {
   const clamped = Math.max(0, Math.min(100, value))
   const radius = (size - strokeWidth) / 2
@@ -23,7 +25,7 @@ export function ProgressRing({
 
   return (
     <div className={cn('relative inline-flex items-center justify-center', className)}>
-      <svg width={size} height={size} className="-rotate-90">
+      <svg width={size} height={size} className="-rotate-90" aria-hidden="true">
         <circle
           cx={size / 2}
           cy={size / 2}
@@ -41,17 +43,28 @@ export function ProgressRing({
           stroke="currentColor"
           strokeWidth={strokeWidth}
           strokeLinecap="round"
-          className="text-primary"
+          className="text-brand-teal"
           strokeDasharray={circumference}
           initial={{ strokeDashoffset: circumference }}
           animate={{ strokeDashoffset: offset }}
-          transition={{ duration: 0.65, ease: 'easeOut' }}
+          transition={{ duration: 0.55, ease: 'easeOut' }}
         />
       </svg>
-      <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="text-sm font-semibold text-foreground">{clamped}%</span>
-        {label ? <span className="text-[10px] text-muted-foreground">{label}</span> : null}
-      </div>
+      {(showValue || label) && (
+        <div className="absolute inset-0 flex flex-col items-center justify-center">
+          {showValue ? (
+            <span
+              className={cn(
+                'font-medium text-foreground',
+                size < 48 ? 'text-[10px]' : 'text-sm',
+              )}
+            >
+              {clamped}%
+            </span>
+          ) : null}
+          {label ? <span className="text-[10px] text-muted-foreground">{label}</span> : null}
+        </div>
+      )}
     </div>
   )
 }

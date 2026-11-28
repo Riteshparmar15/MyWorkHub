@@ -5,6 +5,7 @@ import { prefetchRoute } from '@/lib/lazy-pages'
 type ShortcutHandlers = {
   onOpenSearch?: () => void
   onQuickCreateTask?: () => void
+  onOpenShortcuts?: () => void
 }
 
 function isTypingTarget(target: EventTarget | null) {
@@ -19,7 +20,11 @@ function isTypingTarget(target: EventTarget | null) {
   )
 }
 
-export function useKeyboardShortcuts({ onOpenSearch, onQuickCreateTask }: ShortcutHandlers) {
+export function useKeyboardShortcuts({
+  onOpenSearch,
+  onQuickCreateTask,
+  onOpenShortcuts,
+}: ShortcutHandlers) {
   const navigate = useNavigate()
 
   useEffect(() => {
@@ -50,6 +55,12 @@ export function useKeyboardShortcuts({ onOpenSearch, onQuickCreateTask }: Shortc
       }
 
       if (event.metaKey || event.ctrlKey || event.altKey) return
+
+      if (event.key === '?' || (event.shiftKey && event.key === '/')) {
+        event.preventDefault()
+        onOpenShortcuts?.()
+        return
+      }
 
       if (waitingForChord) {
         const key = event.key.toLowerCase()
@@ -87,5 +98,5 @@ export function useKeyboardShortcuts({ onOpenSearch, onQuickCreateTask }: Shortc
       clearChord()
       window.removeEventListener('keydown', onKeyDown)
     }
-  }, [navigate, onOpenSearch, onQuickCreateTask])
+  }, [navigate, onOpenSearch, onQuickCreateTask, onOpenShortcuts])
 }

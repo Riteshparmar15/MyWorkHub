@@ -63,7 +63,7 @@ export function AnalyticsPage() {
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: index * 0.03, duration: 0.2 }}
-            className="rounded-2xl border border-border bg-card p-4 shadow-card"
+            className="rounded-lg border border-border bg-card p-4 shadow-card"
           >
             <p className="text-sm text-muted-foreground">{stat.label}</p>
             <p className="mt-2 text-3xl font-semibold tracking-tight text-foreground">
@@ -78,11 +78,11 @@ export function AnalyticsPage() {
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.25 }}
-          className="rounded-2xl border border-border bg-card p-5 shadow-card"
+          className="rounded-lg border border-border bg-card p-5 shadow-card"
         >
           <div className="mb-4 flex items-center justify-between gap-3">
             <div>
-              <h2 className="text-base font-semibold text-foreground">Weekly productivity</h2>
+              <h2 className="text-[15px] font-medium text-foreground">Weekly productivity</h2>
               <p className="text-sm text-muted-foreground">
                 Pattern view based on current task totals
               </p>
@@ -97,15 +97,15 @@ export function AnalyticsPage() {
                 <YAxis tickLine={false} axisLine={false} width={28} tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }} />
                 <Tooltip
                   contentStyle={{
-                    borderRadius: 12,
+                    borderRadius: 8,
                     border: '1px solid var(--border)',
                     background: 'var(--card)',
                     color: 'var(--foreground)',
                   }}
                 />
                 <Legend />
-                <Bar dataKey="completed" name="Completed" fill="var(--primary)" radius={[8, 8, 4, 4]} />
-                <Bar dataKey="pending" name="Pending" fill="var(--soft)" radius={[8, 8, 4, 4]} />
+                <Bar dataKey="completed" name="Completed" fill="var(--brand-teal)" radius={[8, 8, 4, 4]} />
+                <Bar dataKey="pending" name="Pending" fill="var(--brand-blue)" radius={[8, 8, 4, 4]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -115,10 +115,10 @@ export function AnalyticsPage() {
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.25, delay: 0.05 }}
-          className="rounded-2xl border border-border bg-card p-5 shadow-card"
+          className="rounded-lg border border-border bg-card p-5 shadow-card"
         >
           <div className="mb-4">
-            <h2 className="text-base font-semibold text-foreground">Monthly productivity</h2>
+            <h2 className="text-[15px] font-medium text-foreground">Monthly productivity</h2>
             <p className="text-sm text-muted-foreground">Completions and focus hours by week band</p>
           </div>
           <div className="h-72">
@@ -129,7 +129,7 @@ export function AnalyticsPage() {
                 <YAxis tickLine={false} axisLine={false} width={28} tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }} />
                 <Tooltip
                   contentStyle={{
-                    borderRadius: 12,
+                    borderRadius: 8,
                     border: '1px solid var(--border)',
                     background: 'var(--card)',
                     color: 'var(--foreground)',
@@ -145,8 +145,8 @@ export function AnalyticsPage() {
       </section>
 
       <section className="grid gap-5 lg:grid-cols-3">
-        <article className="rounded-2xl border border-border bg-card p-5 shadow-card lg:col-span-1">
-          <h2 className="text-base font-semibold text-foreground">Category-wise productivity</h2>
+        <article className="rounded-lg border border-border bg-card p-5 shadow-card lg:col-span-1">
+          <h2 className="text-[15px] font-medium text-foreground">Category-wise productivity</h2>
           <p className="mt-1 text-sm text-muted-foreground">Completed tasks by category</p>
           <div className="mt-4 h-64">
             <ResponsiveContainer width="100%" height="100%">
@@ -168,7 +168,7 @@ export function AnalyticsPage() {
                 </Pie>
                 <Tooltip
                   contentStyle={{
-                    borderRadius: 12,
+                    borderRadius: 8,
                     border: '1px solid var(--border)',
                     background: 'var(--card)',
                     color: 'var(--foreground)',
@@ -180,8 +180,8 @@ export function AnalyticsPage() {
           </div>
         </article>
 
-        <article className="rounded-2xl border border-border bg-card p-5 shadow-card lg:col-span-1">
-          <h2 className="text-base font-semibold text-foreground">Project completion</h2>
+        <article className="rounded-lg border border-border bg-card p-5 shadow-card lg:col-span-1">
+          <h2 className="text-[15px] font-medium text-foreground">Project completion</h2>
           <p className="mt-1 text-sm text-muted-foreground">Progress percentage by project</p>
           <div className="mt-4 h-64">
             <ResponsiveContainer width="100%" height="100%">
@@ -191,20 +191,20 @@ export function AnalyticsPage() {
                 <YAxis type="category" dataKey="name" width={90} tickLine={false} axisLine={false} tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }} />
                 <Tooltip
                   contentStyle={{
-                    borderRadius: 12,
+                    borderRadius: 8,
                     border: '1px solid var(--border)',
                     background: 'var(--card)',
                     color: 'var(--foreground)',
                   }}
                 />
-                <Bar dataKey="progress" name="Progress %" fill="var(--primary)" radius={[0, 8, 8, 0]} />
+                <Bar dataKey="progress" name="Progress %" fill="var(--brand-teal)" radius={[0, 8, 8, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
         </article>
 
-        <article className="rounded-2xl border border-border bg-card p-5 shadow-card lg:col-span-1">
-          <h2 className="text-base font-semibold text-foreground">Client pipeline</h2>
+        <article className="rounded-lg border border-border bg-card p-5 shadow-card lg:col-span-1">
+          <h2 className="text-[15px] font-medium text-foreground">Client pipeline</h2>
           <p className="mt-1 text-sm text-muted-foreground">Leads and clients by status</p>
           <div className="mt-4 h-64">
             <ResponsiveContainer width="100%" height="100%">
@@ -214,7 +214,7 @@ export function AnalyticsPage() {
                 <YAxis allowDecimals={false} tickLine={false} axisLine={false} width={24} tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }} />
                 <Tooltip
                   contentStyle={{
-                    borderRadius: 12,
+                    borderRadius: 8,
                     border: '1px solid var(--border)',
                     background: 'var(--card)',
                     color: 'var(--foreground)',

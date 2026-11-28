@@ -20,11 +20,11 @@ export function RecentActivity({ items }: RecentActivityProps) {
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.22, delay: 0.12 }}
-      className="rounded-2xl border border-border bg-card p-5 shadow-card sm:p-6"
+      className="rounded-lg border border-border bg-card p-4 shadow-card sm:p-5"
     >
-      <div className="mb-4">
-        <h2 className="text-base font-semibold text-foreground">Recent activity</h2>
-        <p className="mt-0.5 text-sm text-muted-foreground">Latest moves across your workspace</p>
+      <div className="mb-3">
+        <h2 className="text-[15px] font-medium text-foreground">Recent activity</h2>
+        <p className="mt-0.5 text-[12px] text-muted-foreground">Latest moves across your workspace</p>
       </div>
 
       <ul className="space-y-3">

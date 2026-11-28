@@ -14,12 +14,12 @@ export function QuickNotes({ notes }: QuickNotesProps) {
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.22, delay: 0.18 }}
-      className="rounded-2xl border border-border bg-card p-5 shadow-card sm:p-6"
+      className="rounded-lg border border-border bg-card p-4 shadow-card sm:p-5"
     >
-      <div className="mb-4 flex items-center justify-between gap-3">
+      <div className="mb-3 flex items-center justify-between gap-3">
         <div>
-          <h2 className="text-base font-semibold text-foreground">Quick notes</h2>
-          <p className="mt-0.5 text-sm text-muted-foreground">Pinned thoughts and recent captures</p>
+          <h2 className="text-[15px] font-medium text-foreground">Quick notes</h2>
+          <p className="mt-0.5 text-[12px] text-muted-foreground">Pinned thoughts and recent captures</p>
         </div>
         <Button asChild variant="ghost" size="sm">
           <Link to="/notes">All notes</Link>
@@ -33,7 +33,7 @@ export function QuickNotes({ notes }: QuickNotesProps) {
             initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.04 * index, duration: 0.2 }}
-            className="rounded-xl border border-border bg-background/60 p-3.5 transition-all hover:-translate-y-0.5 hover:border-primary/25 hover:shadow-card"
+            className="rounded-md border border-border bg-surface-secondary/60 p-3 transition-ui hover:bg-hover"
           >
             <div className="flex items-start justify-between gap-3">
               <p className="text-sm font-medium text-foreground">{note.title}</p>

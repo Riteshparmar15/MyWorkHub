@@ -89,8 +89,8 @@ export function SettingsPage() {
         badge="Local only"
       />
 
-      <section className="rounded-2xl border border-border bg-card p-5 shadow-card sm:p-6">
-        <h2 className="text-base font-semibold text-foreground">Profile</h2>
+      <section className="rounded-lg border border-border bg-card p-5 shadow-card sm:p-6">
+        <h2 className="text-[15px] font-medium text-foreground">Profile</h2>
         <p className="mt-1 text-sm text-muted-foreground">Shown in the sidebar and header menus.</p>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <div className="space-y-2">
@@ -121,8 +121,8 @@ export function SettingsPage() {
         </div>
       </section>
 
-      <section className="rounded-2xl border border-border bg-card p-5 shadow-card sm:p-6">
-        <h2 className="text-base font-semibold text-foreground">Appearance</h2>
+      <section className="rounded-lg border border-border bg-card p-5 shadow-card sm:p-6">
+        <h2 className="text-[15px] font-medium text-foreground">Appearance</h2>
         <p className="mt-1 text-sm text-muted-foreground">Light, dark, or follow system preference.</p>
         <div className="mt-4 flex flex-wrap gap-2">
           {(['light', 'dark', 'system'] as const).map((mode) => (
@@ -150,8 +150,8 @@ export function SettingsPage() {
         </div>
       </section>
 
-      <section className="rounded-2xl border border-border bg-card p-5 shadow-card sm:p-6">
-        <h2 className="text-base font-semibold text-foreground">Workspace preferences</h2>
+      <section className="rounded-lg border border-border bg-card p-5 shadow-card sm:p-6">
+        <h2 className="text-[15px] font-medium text-foreground">Workspace preferences</h2>
         <div className="mt-4 space-y-4">
           <div className="space-y-2">
             <Label htmlFor="default-priority">Default task priority</Label>
@@ -183,8 +183,8 @@ export function SettingsPage() {
         </div>
       </section>
 
-      <section className="rounded-2xl border border-border bg-card p-5 shadow-card sm:p-6">
-        <h2 className="text-base font-semibold text-foreground">Notifications</h2>
+      <section className="rounded-lg border border-border bg-card p-5 shadow-card sm:p-6">
+        <h2 className="text-[15px] font-medium text-foreground">Notifications</h2>
         <div className="mt-4 space-y-3">
           {(
             [
@@ -211,8 +211,8 @@ export function SettingsPage() {
         </div>
       </section>
 
-      <section className="rounded-2xl border border-border bg-card p-5 shadow-card sm:p-6">
-        <h2 className="text-base font-semibold text-foreground">Data management</h2>
+      <section className="rounded-lg border border-border bg-card p-5 shadow-card sm:p-6">
+        <h2 className="text-[15px] font-medium text-foreground">Data management</h2>
         <p className="mt-1 text-sm text-muted-foreground">
           Export or import a JSON snapshot of this browser&apos;s workspace. Data does not sync across devices.
         </p>
@@ -248,9 +248,9 @@ export function SettingsPage() {
         </div>
       </section>
 
-      <section className="rounded-2xl border border-border bg-card p-5 shadow-card sm:p-6">
+      <section className="rounded-lg border border-border bg-card p-5 shadow-card sm:p-6">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="text-base font-semibold text-foreground">About {APP_NAME}</h2>
+          <h2 className="text-[15px] font-medium text-foreground">About {APP_NAME}</h2>
           <Badge variant="mint">v0.6.0</Badge>
         </div>
         <p className="mt-2 text-sm text-muted-foreground">{APP_TAGLINE}</p>

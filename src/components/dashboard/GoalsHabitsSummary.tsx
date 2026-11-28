@@ -20,12 +20,12 @@ export function GoalsHabitsSummary({ goals, habits }: GoalsHabitsSummaryProps) {
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.22, delay: 0.16 }}
-      className="rounded-2xl border border-border bg-card p-5 shadow-card sm:p-6"
+      className="rounded-lg border border-border bg-card p-4 shadow-card sm:p-5"
     >
-      <div className="mb-5 flex items-center justify-between gap-3">
+      <div className="mb-4 flex items-center justify-between gap-3">
         <div>
-          <h2 className="text-base font-semibold text-foreground">Goals & habits</h2>
-          <p className="mt-0.5 text-sm text-muted-foreground">Momentum snapshot for today</p>
+          <h2 className="text-[15px] font-medium text-foreground">Goals & habits</h2>
+          <p className="mt-0.5 text-[12px] text-muted-foreground">Momentum snapshot for today</p>
         </div>
         <Button asChild variant="ghost" size="sm">
           <Link to="/goals">Open</Link>
@@ -63,7 +63,7 @@ export function GoalsHabitsSummary({ goals, habits }: GoalsHabitsSummaryProps) {
             className={cn(
               'rounded-xl border px-3 py-2.5',
               habit.completedToday
-                ? 'border-primary/25 bg-soft/60'
+                ? 'border-brand-blue/25 bg-soft'
                 : 'border-border bg-background/60',
             )}
           >

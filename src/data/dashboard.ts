@@ -20,6 +20,7 @@ export const dashboardStats: DashboardStat[] = [
     change: '+6 this week',
     trend: 'up',
     helper: 'Across office, freelance, and personal',
+    progress: 100,
   },
   {
     id: 'completed-tasks',
@@ -28,6 +29,7 @@ export const dashboardStats: DashboardStat[] = [
     change: '65% done',
     trend: 'up',
     helper: 'Including 5 finished today',
+    progress: 65,
   },
   {
     id: 'pending-tasks',
@@ -36,6 +38,7 @@ export const dashboardStats: DashboardStat[] = [
     change: '4 due today',
     trend: 'neutral',
     helper: '3 marked urgent',
+    progress: 35,
   },
   {
     id: 'active-projects',
@@ -44,6 +47,7 @@ export const dashboardStats: DashboardStat[] = [
     change: '2 nearing deadline',
     trend: 'down',
     helper: 'Office + freelance portfolio',
+    progress: 72,
   },
 ]
 
@@ -88,6 +92,7 @@ export const upcomingDeadlines: DeadlineItem[] = [
     title: 'Nova Labs proposal delivery',
     type: 'client',
     dateLabel: 'Today',
+    relativeLabel: 'Due today',
     priority: 'urgent',
   },
   {
@@ -95,6 +100,7 @@ export const upcomingDeadlines: DeadlineItem[] = [
     title: 'Sprint review deck',
     type: 'task',
     dateLabel: 'Tomorrow',
+    relativeLabel: 'in 1 day',
     priority: 'high',
   },
   {
@@ -102,6 +108,7 @@ export const upcomingDeadlines: DeadlineItem[] = [
     title: 'Portfolio redesign milestone',
     type: 'project',
     dateLabel: 'Wed',
+    relativeLabel: 'in 3 days',
     priority: 'high',
   },
   {
@@ -109,6 +116,7 @@ export const upcomingDeadlines: DeadlineItem[] = [
     title: 'Client follow-up · BrightPath',
     type: 'client',
     dateLabel: 'Thu',
+    relativeLabel: 'in 4 days',
     priority: 'medium',
   },
 ]

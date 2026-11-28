@@ -10,9 +10,11 @@ type EventChipProps = {
 }
 
 const typeStyles = {
-  task: 'bg-primary/15 text-primary border-primary/20',
-  project: 'bg-amber-500/15 text-amber-700 border-amber-500/20 dark:text-amber-300',
-  event: 'bg-mint/30 text-foreground border-mint/40 dark:bg-mint/15',
+  task: 'bg-[color-mix(in_srgb,var(--brand-teal)_16%,transparent)] text-brand-midnight border-brand-teal/30 dark:text-brand-teal',
+  project:
+    'bg-[color-mix(in_srgb,var(--warning)_14%,transparent)] text-warning border-[color-mix(in_srgb,var(--warning)_30%,transparent)]',
+  event:
+    'bg-[color-mix(in_srgb,var(--brand-blue)_14%,transparent)] text-brand-blue border-brand-blue/30',
 } as const
 
 export function EventChip({ event, dense = false }: EventChipProps) {

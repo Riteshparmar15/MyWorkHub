@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion'
 import { Calendar, CheckCircle2, Circle, MoreHorizontal } from 'lucide-react'
+import { toast } from 'sonner'
 import { PriorityBadge } from '@/components/common/PriorityBadge'
 import { StatusBadge } from '@/components/common/StatusBadge'
 import { Button } from '@/components/ui/button'
@@ -41,28 +42,30 @@ export function TaskCard({
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, scale: 0.96 }}
-      whileHover={{ y: -2 }}
       className={cn(
-        'rounded-2xl border border-border bg-card p-4 shadow-card transition-colors hover:border-primary/25',
-        completed && 'opacity-75',
+        'rounded-lg border border-border bg-card p-3.5 shadow-card transition-ui hover:bg-surface-secondary',
+        completed && 'opacity-70',
         compact && 'p-3',
       )}
     >
       <div className="flex items-start gap-3">
         <button
           type="button"
-          onClick={() => onToggleComplete(task.id)}
-          className="mt-0.5 text-muted-foreground transition-colors hover:text-primary"
+          onClick={() => {
+            onToggleComplete(task.id)
+            if (!completed) toast.success('Task completed', { description: task.title })
+          }}
+          className="mt-0.5 text-muted-foreground transition-ui hover:text-brand-teal"
           aria-label={completed ? 'Mark incomplete' : 'Mark complete'}
         >
           {completed ? (
             <motion.span
               key="done"
-              initial={{ scale: 0.6 }}
+              initial={{ scale: 0.7 }}
               animate={{ scale: 1 }}
-              transition={{ type: 'spring', stiffness: 420, damping: 18 }}
+              transition={{ duration: 0.16 }}
             >
-              <CheckCircle2 className="h-5 w-5 text-primary" />
+              <CheckCircle2 className="h-5 w-5 text-brand-teal" />
             </motion.span>
           ) : (
             <Circle className="h-5 w-5" />

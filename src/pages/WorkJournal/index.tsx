@@ -120,11 +120,11 @@ export function WorkJournalPage() {
       />
 
       <section className="grid gap-3 sm:grid-cols-2">
-        <div className="rounded-2xl border border-border bg-card p-4 shadow-card">
+        <div className="rounded-lg border border-border bg-card p-4 shadow-card">
           <p className="text-sm text-muted-foreground">Entries shown</p>
           <p className="mt-2 text-3xl font-semibold text-foreground">{filtered.length}</p>
         </div>
-        <div className="rounded-2xl border border-border bg-card p-4 shadow-card">
+        <div className="rounded-lg border border-border bg-card p-4 shadow-card">
           <p className="text-sm text-muted-foreground">Time logged</p>
           <p className="mt-2 text-3xl font-semibold text-foreground">
             {Math.round(totalMinutes / 60)}h {totalMinutes % 60}m
@@ -167,13 +167,13 @@ export function WorkJournalPage() {
             return (
               <li key={entry.id} className="relative">
                 <span className="absolute -left-[1.91rem] top-5 h-3 w-3 rounded-full border-2 border-primary bg-card" />
-                <article className="rounded-2xl border border-border bg-card p-5 shadow-card">
+                <article className="rounded-lg border border-border bg-card p-5 shadow-card">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                       <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
                         {formatDisplayDate(entry.date)}
                       </p>
-                      <h3 className="mt-1 text-base font-semibold text-foreground">
+                      <h3 className="mt-1 text-[15px] font-medium text-foreground">
                         {entry.workDescription}
                       </h3>
                       <div className="mt-2 flex flex-wrap gap-2">

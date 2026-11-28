@@ -1,4 +1,3 @@
-import { motion } from 'framer-motion'
 import { Plus, SunMedium } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
@@ -18,9 +17,9 @@ import type { Task } from '@/types'
 import { cn } from '@/lib/utils'
 
 const blockStyles = {
-  focus: 'border-primary/30 bg-soft/50',
-  meeting: 'border-sky-500/30 bg-sky-500/10',
-  break: 'border-mint/40 bg-mint/20',
+  focus: 'border-brand-teal/35 bg-soft',
+  meeting: 'border-brand-blue/35 bg-[color-mix(in_srgb,var(--brand-blue)_10%,transparent)]',
+  break: 'border-brand-teal/30 bg-[color-mix(in_srgb,var(--brand-teal)_12%,transparent)]',
   admin: 'border-border bg-muted/50',
 } as const
 
@@ -70,13 +69,14 @@ export function MyDayPage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-5 sm:space-y-6">
+    <div className="mx-auto w-full max-w-7xl space-y-4 sm:space-y-5">
       <PageHeader
         title="My Day"
         description={formatDashboardDate()}
         badge={WORKSPACE_DEMO_LABEL}
         actions={
           <Button
+            className="bg-brand-teal text-white hover:bg-brand-teal hover:opacity-90"
             onClick={() => {
               setEditingTask(null)
               setFormOpen(true)
@@ -87,50 +87,42 @@ export function MyDayPage() {
         }
       />
 
-      <section className="grid gap-4 lg:grid-cols-[1.4fr_0.8fr]">
-        <motion.div
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="rounded-2xl border border-border bg-card p-5 shadow-card sm:p-6"
-        >
+      <section className="grid gap-3 lg:grid-cols-[1.4fr_0.8fr]">
+        <div className="rounded-lg border border-border bg-card p-4 shadow-card sm:p-5">
           <div className="flex items-start gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-soft text-primary">
-              <SunMedium className="h-5 w-5" />
+            <div className="flex h-9 w-9 items-center justify-center rounded-md bg-soft text-brand-blue">
+              <SunMedium className="h-4 w-4" strokeWidth={1.75} />
             </div>
             <div className="flex-1 space-y-2">
-              <p className="text-sm font-medium text-foreground">Daily focus</p>
+              <p className="text-[15px] font-medium text-foreground">Daily focus</p>
               <Input
                 value={focus}
                 onChange={(event) => setFocus(event.target.value)}
                 aria-label="Daily focus"
               />
-              <p className="text-xs text-muted-foreground">
+              <p className="text-[12px] text-muted-foreground">
                 One sentence that defines a successful day.
               </p>
             </div>
           </div>
-        </motion.div>
+        </div>
 
-        <motion.div
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.05 }}
-          className="flex items-center gap-4 rounded-2xl border border-border bg-card p-5 shadow-card"
-        >
-          <ProgressRing value={progress} size={84} label="done" />
+        <div className="flex items-center gap-4 rounded-lg border border-border bg-card p-4 shadow-card">
+          <ProgressRing value={progress} size={72} label="done" />
           <div>
-            <p className="text-sm font-semibold text-foreground">Daily progress</p>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {completedTasks.length} completed · {openTasks.length} remaining
+            <p className="text-[15px] font-medium text-foreground">Daily progress</p>
+            <p className="mt-1 text-[13px] text-muted-foreground">
+              {completedTasks.length} of {todayTasks.length || 0} completed · {openTasks.length}{' '}
+              remaining
             </p>
             <div className="mt-3">
               <ProgressBar value={progress} />
             </div>
           </div>
-        </motion.div>
+        </div>
       </section>
 
-      <section className="rounded-2xl border border-border bg-card p-4 shadow-card sm:p-5">
+      <section className="rounded-lg border border-border bg-card p-4 shadow-card sm:p-5">
         <p className="mb-2 text-sm font-medium text-foreground">Quick task</p>
         <div className="flex flex-col gap-2 sm:flex-row">
           <Input
@@ -153,11 +145,11 @@ export function MyDayPage() {
       <section className="grid gap-5 lg:grid-cols-[1.3fr_1fr]">
         <div className="space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-base font-semibold text-foreground">Today&apos;s tasks</h2>
+            <h2 className="text-[15px] font-medium text-foreground">Today&apos;s tasks</h2>
             <Badge variant="outline">{todayTasks.length}</Badge>
           </div>
           {todayTasks.length === 0 ? (
-            <p className="rounded-2xl border border-dashed border-border px-4 py-10 text-center text-sm text-muted-foreground">
+            <p className="rounded-lg border border-dashed border-border px-4 py-10 text-center text-sm text-muted-foreground">
               Nothing scheduled for today yet. Add a quick task above.
             </p>
           ) : (
@@ -190,8 +182,8 @@ export function MyDayPage() {
         </div>
 
         <div className="space-y-5">
-          <div className="rounded-2xl border border-border bg-card p-5 shadow-card">
-            <h2 className="text-base font-semibold text-foreground">Priority now</h2>
+          <div className="rounded-lg border border-border bg-card p-5 shadow-card">
+            <h2 className="text-[15px] font-medium text-foreground">Priority now</h2>
             <p className="mt-1 text-sm text-muted-foreground">High and urgent items still open</p>
             <ul className="mt-4 space-y-2">
               {priorityTasks.length === 0 ? (
@@ -210,8 +202,8 @@ export function MyDayPage() {
             </ul>
           </div>
 
-          <div className="rounded-2xl border border-border bg-card p-5 shadow-card">
-            <h2 className="text-base font-semibold text-foreground">Time blocks</h2>
+          <div className="rounded-lg border border-border bg-card p-5 shadow-card">
+            <h2 className="text-[15px] font-medium text-foreground">Time blocks</h2>
             <p className="mt-1 text-sm text-muted-foreground">Demo schedule for today</p>
             <ul className="mt-4 space-y-2">
               {demoTimeBlocks.map((block) => (
@@ -233,8 +225,8 @@ export function MyDayPage() {
             </ul>
           </div>
 
-          <div className="rounded-2xl border border-border bg-card p-5 shadow-card">
-            <h2 className="text-base font-semibold text-foreground">Completed today</h2>
+          <div className="rounded-lg border border-border bg-card p-5 shadow-card">
+            <h2 className="text-[15px] font-medium text-foreground">Completed today</h2>
             <ul className="mt-3 space-y-2">
               {completedTasks.length === 0 ? (
                 <li className="text-sm text-muted-foreground">Finish one thing to start the list.</li>
@@ -248,8 +240,8 @@ export function MyDayPage() {
             </ul>
           </div>
 
-          <div className="rounded-2xl border border-primary/20 bg-soft/40 p-5">
-            <h2 className="text-base font-semibold text-foreground">End-of-day summary</h2>
+          <div className="rounded-lg border border-brand-teal/30 bg-soft p-5">
+            <h2 className="text-[15px] font-medium text-foreground">End-of-day summary</h2>
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
               Focus: {focus || 'Not set yet.'}
             </p>

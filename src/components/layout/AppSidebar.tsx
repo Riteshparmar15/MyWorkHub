@@ -12,7 +12,7 @@ import {
 } from '@/components/ui/tooltip'
 import { useSidebar } from '@/hooks/useSidebar'
 import { prefetchRoute } from '@/lib/lazy-pages'
-import { navigation } from '@/lib/navigation'
+import { navigation, type NavItem } from '@/lib/navigation'
 import { loadSettings } from '@/lib/settings'
 import { cn } from '@/lib/utils'
 
@@ -23,6 +23,66 @@ function initialsFromName(name: string) {
     .slice(0, 2)
     .map((part) => part[0]?.toUpperCase() ?? '')
     .join('')
+}
+
+function NavItemLink({
+  item,
+  isCollapsed,
+  onNavigate,
+}: {
+  item: NavItem
+  isCollapsed: boolean
+  onNavigate?: () => void
+}) {
+  const Icon = item.icon
+  const link = (
+    <NavLink
+      to={item.href}
+      end={item.href === '/'}
+      onClick={onNavigate}
+      onMouseEnter={() => prefetchRoute(item.href)}
+      onFocus={() => prefetchRoute(item.href)}
+      className={({ isActive }) =>
+        cn(
+          'group relative flex items-center gap-2.5 rounded-md px-2 py-[7px] text-[13px] font-medium transition-ui',
+          isCollapsed && 'justify-center px-0',
+          isActive
+            ? 'bg-nav-active font-semibold text-sidebar-accent-foreground'
+            : 'text-muted-foreground hover:bg-hover hover:text-foreground',
+        )
+      }
+    >
+      {({ isActive }) => (
+        <>
+          {isActive ? (
+            <span
+              className="absolute inset-y-1.5 left-0 w-[2px] rounded-full bg-brand-blue"
+              aria-hidden="true"
+            />
+          ) : null}
+          <Icon
+            className={cn(
+              'h-4 w-4 shrink-0',
+              isActive ? 'text-brand-blue' : 'text-muted-foreground group-hover:text-foreground',
+            )}
+            strokeWidth={1.75}
+          />
+          {!isCollapsed ? <span className="truncate">{item.title}</span> : null}
+        </>
+      )}
+    </NavLink>
+  )
+
+  if (!isCollapsed) return <li>{link}</li>
+
+  return (
+    <li>
+      <Tooltip delayDuration={0}>
+        <TooltipTrigger asChild>{link}</TooltipTrigger>
+        <TooltipContent side="right">{item.title}</TooltipContent>
+      </Tooltip>
+    </li>
+  )
 }
 
 type AppSidebarProps = {
@@ -49,6 +109,7 @@ export function AppSidebar({ variant = 'desktop', onNavigate }: AppSidebarProps)
         'flex h-full flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground',
         variant === 'desktop' && 'relative',
       )}
+      aria-label="Primary navigation"
     >
       <div
         className={cn(
@@ -86,62 +147,19 @@ export function AppSidebar({ variant = 'desktop', onNavigate }: AppSidebarProps)
           {navigation.map((section) => (
             <div key={section.label}>
               {!isCollapsed ? (
-                <p className="mb-1.5 px-2 text-[10px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
-                  {section.label}
-                </p>
+                <p className="text-label mb-1.5 px-2">{section.label}</p>
               ) : (
                 <div className="mx-auto mb-1.5 h-px w-4 bg-sidebar-border" aria-hidden="true" />
               )}
               <ul className="space-y-0.5">
-                {section.items.map((item) => {
-                  const Icon = item.icon
-                  const link = (
-                    <NavLink
-                      to={item.href}
-                      end={item.href === '/'}
-                      onClick={onNavigate}
-                      onMouseEnter={() => prefetchRoute(item.href)}
-                      onFocus={() => prefetchRoute(item.href)}
-                      className={({ isActive }) =>
-                        cn(
-                          'group flex items-center gap-2.5 rounded-md px-2 py-[7px] text-[13px] font-medium transition-ui',
-                          isCollapsed && 'justify-center px-0',
-                          isActive
-                            ? 'bg-nav-active text-sidebar-accent-foreground'
-                            : 'text-muted-foreground hover:bg-hover hover:text-foreground',
-                        )
-                      }
-                    >
-                      {({ isActive }) => (
-                        <>
-                          <Icon
-                            className={cn(
-                              'h-4 w-4 shrink-0',
-                              isActive
-                                ? 'text-brand-blue'
-                                : 'text-muted-foreground group-hover:text-foreground',
-                            )}
-                            strokeWidth={1.75}
-                          />
-                          {!isCollapsed ? <span className="truncate">{item.title}</span> : null}
-                        </>
-                      )}
-                    </NavLink>
-                  )
-
-                  if (!isCollapsed) {
-                    return <li key={item.href}>{link}</li>
-                  }
-
-                  return (
-                    <li key={item.href}>
-                      <Tooltip delayDuration={0}>
-                        <TooltipTrigger asChild>{link}</TooltipTrigger>
-                        <TooltipContent side="right">{item.title}</TooltipContent>
-                      </Tooltip>
-                    </li>
-                  )
-                })}
+                {section.items.map((item) => (
+                  <NavItemLink
+                    key={item.href}
+                    item={item}
+                    isCollapsed={isCollapsed}
+                    onNavigate={onNavigate}
+                  />
+                ))}
               </ul>
             </div>
           ))}

@@ -1,6 +1,8 @@
+import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { CheckCircle2, Circle } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { toast } from 'sonner'
 import { PriorityBadge } from '@/components/common/PriorityBadge'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -10,21 +12,30 @@ type TodayFocusProps = {
   items: FocusItem[]
 }
 
-export function TodayFocus({ items }: TodayFocusProps) {
+export function TodayFocus({ items: initialItems }: TodayFocusProps) {
+  const [items, setItems] = useState(initialItems)
   const completedCount = items.filter((item) => item.completed).length
 
+  const toggle = (id: string) => {
+    setItems((prev) => {
+      const next = prev.map((item) =>
+        item.id === id ? { ...item, completed: !item.completed } : item,
+      )
+      const target = next.find((item) => item.id === id)
+      if (target?.completed) {
+        toast.success('Focus item completed', { description: target.title })
+      }
+      return next
+    })
+  }
+
   return (
-    <motion.section
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.22, delay: 0.08 }}
-      className="rounded-2xl border border-border bg-card p-5 shadow-card sm:p-6"
-    >
-      <div className="mb-4 flex items-center justify-between gap-3">
+    <section className="rounded-lg border border-border bg-card p-4 shadow-card sm:p-5">
+      <div className="mb-3 flex items-center justify-between gap-3">
         <div>
-          <h2 className="text-base font-semibold text-foreground">Today&apos;s focus</h2>
-          <p className="mt-0.5 text-sm text-muted-foreground">
-            {completedCount}/{items.length} focus items cleared
+          <h2 className="text-[15px] font-medium text-foreground">Today&apos;s focus</h2>
+          <p className="mt-0.5 text-[12px] text-muted-foreground">
+            {completedCount} of {items.length} cleared
           </p>
         </div>
         <Button asChild variant="soft" size="sm">
@@ -32,42 +43,52 @@ export function TodayFocus({ items }: TodayFocusProps) {
         </Button>
       </div>
 
-      <ul className="space-y-2.5">
-        {items.map((item, index) => (
-          <motion.li
-            key={item.id}
-            initial={{ opacity: 0, x: -6 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: 0.04 * index, duration: 0.2 }}
-            className={cn(
-              'flex items-start gap-3 rounded-xl border border-border bg-background/60 px-3.5 py-3 transition-colors hover:border-primary/25',
-              item.completed && 'opacity-70',
-            )}
-          >
-            {item.completed ? (
-              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-            ) : (
-              <Circle className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
-            )}
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <p
-                  className={cn(
-                    'text-sm font-medium text-foreground',
-                    item.completed && 'line-through decoration-muted-foreground/70',
-                  )}
-                >
-                  {item.title}
+      <ul className="divide-y divide-border">
+        {items.map((item) => (
+          <li key={item.id}>
+            <button
+              type="button"
+              onClick={() => toggle(item.id)}
+              className={cn(
+                'flex w-full items-start gap-3 px-1 py-3 text-left transition-ui hover:bg-hover/60',
+                item.completed && 'opacity-60',
+              )}
+            >
+              <span className="mt-0.5 shrink-0 text-muted-foreground">
+                {item.completed ? (
+                  <motion.span
+                    key="done"
+                    initial={{ scale: 0.7 }}
+                    animate={{ scale: 1 }}
+                    transition={{ duration: 0.16 }}
+                    className="inline-flex"
+                  >
+                    <CheckCircle2 className="h-4 w-4 text-brand-teal" />
+                  </motion.span>
+                ) : (
+                  <Circle className="h-4 w-4" />
+                )}
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <p
+                    className={cn(
+                      'text-[13px] font-medium text-foreground',
+                      item.completed && 'line-through decoration-muted-foreground/70',
+                    )}
+                  >
+                    {item.title}
+                  </p>
+                  <PriorityBadge priority={item.priority} />
+                </div>
+                <p className="mt-1 text-[12px] text-muted-foreground">
+                  {item.project} · {item.dueLabel}
                 </p>
-                <PriorityBadge priority={item.priority} />
               </div>
-              <p className="mt-1 text-xs text-muted-foreground">
-                {item.project} · {item.dueLabel}
-              </p>
-            </div>
-          </motion.li>
+            </button>
+          </li>
         ))}
       </ul>
-    </motion.section>
+    </section>
   )
 }

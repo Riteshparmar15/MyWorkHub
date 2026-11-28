@@ -113,20 +113,20 @@ export function GoalsHabitsPage() {
       />
 
       <section className="grid gap-4 lg:grid-cols-[0.9fr_1.4fr]">
-        <div className="rounded-2xl border border-border bg-card p-5 shadow-card">
+        <div className="rounded-lg border border-border bg-card p-5 shadow-card">
           <div className="flex items-center gap-4">
             <ProgressRing value={habitRate} size={88} label="today" />
             <div>
-              <h2 className="text-base font-semibold text-foreground">Habit consistency</h2>
+              <h2 className="text-[15px] font-medium text-foreground">Habit consistency</h2>
               <p className="mt-1 text-sm text-muted-foreground">
                 {habitsDoneToday} of {habits.length} habits done today
               </p>
             </div>
           </div>
         </div>
-        <div className="rounded-2xl border border-border bg-card p-5 shadow-card">
+        <div className="rounded-lg border border-border bg-card p-5 shadow-card">
           <div className="mb-3 flex items-center justify-between gap-3">
-            <h2 className="text-base font-semibold text-foreground">Goals</h2>
+            <h2 className="text-[15px] font-medium text-foreground">Goals</h2>
             <Select
               value={horizonFilter}
               onChange={(event) => setHorizonFilter(event.target.value as GoalHorizon | 'all')}
@@ -199,10 +199,10 @@ export function GoalsHabitsPage() {
         </div>
       </section>
 
-      <section className="rounded-2xl border border-border bg-card p-5 shadow-card">
+      <section className="rounded-lg border border-border bg-card p-5 shadow-card">
         <div className="mb-4 flex items-center justify-between gap-3">
           <div>
-            <h2 className="text-base font-semibold text-foreground">Habits</h2>
+            <h2 className="text-[15px] font-medium text-foreground">Habits</h2>
             <p className="text-sm text-muted-foreground">Tap today to complete. Streaks update instantly.</p>
           </div>
         </div>
@@ -213,8 +213,8 @@ export function GoalsHabitsPage() {
               <article
                 key={habit.id}
                 className={cn(
-                  'rounded-2xl border p-4 transition-colors',
-                  doneToday ? 'border-primary/30 bg-soft/40' : 'border-border bg-background/60',
+                  'rounded-lg border p-4 transition-colors',
+                  doneToday ? 'border-brand-blue/30 bg-soft' : 'border-border bg-background/60',
                 )}
               >
                 <div className="flex items-start justify-between gap-3">

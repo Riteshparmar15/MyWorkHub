@@ -7,7 +7,7 @@ type LoadingSkeletonProps = {
 export function LoadingSkeleton({ className }: LoadingSkeletonProps) {
   return (
     <div
-      className={cn('animate-pulse rounded-xl bg-muted', className)}
+      className={cn('animate-pulse rounded-md bg-muted motion-reduce:animate-none', className)}
       aria-hidden="true"
     />
   )
@@ -15,17 +15,28 @@ export function LoadingSkeleton({ className }: LoadingSkeletonProps) {
 
 export function PageSkeleton() {
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-6">
-      <div className="space-y-3">
-        <LoadingSkeleton className="h-8 w-48" />
-        <LoadingSkeleton className="h-4 w-80 max-w-full" />
+    <div className="mx-auto w-full max-w-7xl space-y-4" aria-busy="true" aria-label="Loading">
+      <div className="space-y-2">
+        <LoadingSkeleton className="h-6 w-40" />
+        <LoadingSkeleton className="h-3.5 w-72 max-w-full" />
       </div>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <LoadingSkeleton className="h-32" />
-        <LoadingSkeleton className="h-32" />
-        <LoadingSkeleton className="h-32" />
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <LoadingSkeleton className="h-20" />
+        <LoadingSkeleton className="h-20" />
+        <LoadingSkeleton className="h-20" />
+        <LoadingSkeleton className="h-20" />
       </div>
-      <LoadingSkeleton className="h-64" />
+      <LoadingSkeleton className="h-52" />
+    </div>
+  )
+}
+
+export function ListSkeleton({ rows = 5 }: { rows?: number }) {
+  return (
+    <div className="space-y-2" aria-busy="true" aria-label="Loading list">
+      {Array.from({ length: rows }).map((_, index) => (
+        <LoadingSkeleton key={index} className="h-11 w-full" />
+      ))}
     </div>
   )
 }

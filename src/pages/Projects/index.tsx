@@ -148,7 +148,7 @@ export function ProjectsPage() {
           ))}
         </div>
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-card">
+        <div className="overflow-hidden rounded-lg border border-border bg-card shadow-card">
           <div className="hidden grid-cols-[1.4fr_0.7fr_0.7fr_0.8fr_0.7fr] gap-3 border-b border-border bg-muted/40 px-4 py-3 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground md:grid">
             <span>Project</span>
             <span>Status</span>

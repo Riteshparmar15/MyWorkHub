@@ -80,6 +80,8 @@ export type DashboardStat = {
   change: string
   trend: 'up' | 'down' | 'neutral'
   helper: string
+  /** 0–100 optional progress for ring/bar on metric cards */
+  progress?: number
 }
 
 export type FocusItem = {
@@ -96,6 +98,8 @@ export type DeadlineItem = {
   title: string
   type: 'task' | 'project' | 'client'
   dateLabel: string
+  /** Relative phrasing e.g. "in 2 days", "Tomorrow" */
+  relativeLabel?: string
   priority: Priority
 }
 

@@ -126,15 +126,15 @@ export function LearningPage() {
       />
 
       <section className="grid gap-3 sm:grid-cols-3">
-        <div className="rounded-2xl border border-border bg-card p-4 shadow-card">
+        <div className="rounded-lg border border-border bg-card p-4 shadow-card">
           <p className="text-sm text-muted-foreground">In progress</p>
           <p className="mt-2 text-3xl font-semibold">{inProgress}</p>
         </div>
-        <div className="rounded-2xl border border-border bg-card p-4 shadow-card">
+        <div className="rounded-lg border border-border bg-card p-4 shadow-card">
           <p className="text-sm text-muted-foreground">Completed courses</p>
           <p className="mt-2 text-3xl font-semibold">{completed}</p>
         </div>
-        <div className="rounded-2xl border border-border bg-card p-4 shadow-card">
+        <div className="rounded-lg border border-border bg-card p-4 shadow-card">
           <p className="text-sm text-muted-foreground">Avg progress</p>
           <p className="mt-2 text-3xl font-semibold">{avgProgress}%</p>
         </div>
@@ -174,11 +174,11 @@ export function LearningPage() {
             filtered.map((course) => (
               <article
                 key={course.id}
-                className="rounded-2xl border border-border bg-card p-5 shadow-card"
+                className="rounded-lg border border-border bg-card p-5 shadow-card"
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
-                    <h3 className="text-base font-semibold text-foreground">{course.title}</h3>
+                    <h3 className="text-[15px] font-medium text-foreground">{course.title}</h3>
                     <div className="mt-2 flex flex-wrap gap-2">
                       <StatusBadge label={course.category} tone="info" />
                       <StatusBadge label={statusLabel(course.status)} tone="mint" />
@@ -208,8 +208,8 @@ export function LearningPage() {
         </section>
 
         <div className="space-y-5">
-          <section className="rounded-2xl border border-border bg-card p-5 shadow-card">
-            <h2 className="text-base font-semibold text-foreground">Skills</h2>
+          <section className="rounded-lg border border-border bg-card p-5 shadow-card">
+            <h2 className="text-[15px] font-medium text-foreground">Skills</h2>
             <ul className="mt-4 space-y-3">
               {skills.map((skill) => (
                 <li key={skill.id}>
@@ -224,8 +224,8 @@ export function LearningPage() {
             </ul>
           </section>
 
-          <section className="rounded-2xl border border-border bg-card p-5 shadow-card">
-            <h2 className="text-base font-semibold text-foreground">Study sessions</h2>
+          <section className="rounded-lg border border-border bg-card p-5 shadow-card">
+            <h2 className="text-[15px] font-medium text-foreground">Study sessions</h2>
             <ul className="mt-4 space-y-2.5">
               {studySessions.map((session) => (
                 <li

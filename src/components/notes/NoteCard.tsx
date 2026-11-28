@@ -35,18 +35,17 @@ export function NoteCard({
       layout
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      whileHover={{ y: -2 }}
       className={cn(
-        'rounded-2xl border bg-card p-4 shadow-card transition-colors',
-        selected ? 'border-primary/40 bg-soft/30' : 'border-border hover:border-primary/25',
+        'rounded-lg border bg-card p-3.5 shadow-card transition-ui',
+        selected ? 'border-brand-blue/40 bg-soft' : 'border-border hover:bg-surface-secondary',
         compact && 'p-3',
       )}
     >
       <div className="flex items-start gap-2">
         <button type="button" onClick={() => onSelect(note)} className="min-w-0 flex-1 text-left">
           <div className="flex items-center gap-2">
-            <p className="truncate text-sm font-semibold text-foreground">{note.title}</p>
-            {note.pinned ? <Pin className="h-3.5 w-3.5 shrink-0 text-primary" /> : null}
+            <p className="truncate text-[13px] font-medium text-foreground">{note.title}</p>
+            {note.pinned ? <Pin className="h-3.5 w-3.5 shrink-0 text-brand-teal" /> : null}
           </div>
           <p className="mt-1.5 line-clamp-3 text-xs leading-relaxed text-muted-foreground">
             {note.content || 'Empty note'}

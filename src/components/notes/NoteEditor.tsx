@@ -36,7 +36,7 @@ export function NoteEditor({ note, onChange, onDelete, onTogglePin }: NoteEditor
   }
 
   return (
-    <div className="flex h-full min-h-[28rem] flex-col rounded-2xl border border-border bg-card shadow-card">
+    <div className="flex h-full min-h-[28rem] flex-col rounded-lg border border-border bg-card shadow-card">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3 sm:px-5">
         <div className="flex items-center gap-2">
           <Badge variant="mint">Editor</Badge>

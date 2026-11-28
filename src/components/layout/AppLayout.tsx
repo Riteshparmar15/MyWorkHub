@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Outlet } from 'react-router-dom'
 import { AppHeader } from '@/components/layout/AppHeader'
 import { AppSidebar } from '@/components/layout/AppSidebar'
+import { MobileBottomNav } from '@/components/layout/MobileBottomNav'
 import { Sheet, SheetContent } from '@/components/ui/sheet'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
@@ -71,7 +72,7 @@ export function AppLayout() {
           </div>
 
           <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-            <SheetContent side="left" className="w-[240px] p-0">
+            <SheetContent side="left" className="w-[240px] p-0 [&>button]:hidden">
               {mobileOpen ? (
                 <AppSidebar variant="mobile" onNavigate={() => setMobileOpen(false)} />
               ) : null}
@@ -83,9 +84,13 @@ export function AppLayout() {
             style={{ paddingLeft: isDesktop ? sidebarWidth : 0 }}
           >
             <AppHeader />
-            <main className="px-3 py-4 sm:px-4 sm:py-5 lg:px-6 lg:py-5">
+            <main
+              id="main-content"
+              className="mx-auto w-full max-w-[1600px] px-3 py-4 pb-20 sm:px-4 sm:py-5 lg:px-6 lg:py-5 lg:pb-5"
+            >
               <Outlet />
             </main>
+            <MobileBottomNav />
           </div>
         </div>
       </TooltipProvider>

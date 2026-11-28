@@ -25,11 +25,11 @@ export function ClientCard({ client, onEdit, onDelete, onOpen }: ClientCardProps
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       whileHover={{ y: -2 }}
-      className="rounded-2xl border border-border bg-card p-5 shadow-card transition-colors hover:border-primary/25"
+      className="rounded-lg border border-border bg-card p-5 shadow-card transition-colors hover:border-brand-blue/30"
     >
       <div className="flex items-start justify-between gap-3">
         <button type="button" onClick={() => onOpen(client)} className="min-w-0 text-left">
-          <p className="text-base font-semibold text-foreground">{client.businessName}</p>
+          <p className="text-[15px] font-medium text-foreground">{client.businessName}</p>
           <p className="mt-1 text-sm text-muted-foreground">{client.name}</p>
         </button>
         <DropdownMenu>

@@ -19,14 +19,19 @@ export function FilterBar({
   className,
 }: FilterBarProps) {
   return (
-    <div className={cn('flex flex-col gap-3 lg:flex-row lg:items-center', className)}>
-      <div className="relative w-full lg:max-w-sm">
-        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+    <div
+      className={cn(
+        'flex flex-col gap-2 rounded-lg border border-border bg-card/80 p-2 sm:p-2.5 lg:flex-row lg:items-center',
+        className,
+      )}
+    >
+      <div className="relative w-full lg:max-w-xs">
+        <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
         <Input
           value={search}
           onChange={(event) => onSearchChange(event.target.value)}
           placeholder={placeholder}
-          className="pl-9"
+          className="h-8 border-border bg-background pl-8 text-[13px] shadow-none"
           aria-label={placeholder}
         />
       </div>

@@ -18,24 +18,25 @@ export function QuickCreateMenu() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button size="sm" className="gap-1 bg-brand-teal text-white hover:opacity-90 hover:bg-brand-teal">
+        <Button variant="mint" size="sm" className="gap-1" aria-label="Quick create">
           <Plus className="h-3.5 w-3.5" />
           <span className="hidden sm:inline">Create</span>
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-56">
-        <DropdownMenuLabel>Quick create</DropdownMenuLabel>
+      <DropdownMenuContent align="end" className="w-60">
+        <DropdownMenuLabel className="text-[12px] font-medium text-muted-foreground">
+          Quick create
+        </DropdownMenuLabel>
         <DropdownMenuSeparator />
         {quickCreateActions.map((action) => (
           <DropdownMenuItem
             key={action.id}
             onMouseEnter={() => prefetchRoute(action.href)}
             onClick={() => navigate(action.href)}
+            className="flex flex-col items-start gap-0.5 py-2"
           >
-            <div className="flex flex-col gap-0.5">
-              <span>{action.label}</span>
-              <span className="text-xs text-muted-foreground">{action.description}</span>
-            </div>
+            <span className="text-[13px] font-medium">{action.label}</span>
+            <span className="text-[11px] text-muted-foreground">{action.description}</span>
           </DropdownMenuItem>
         ))}
       </DropdownMenuContent>

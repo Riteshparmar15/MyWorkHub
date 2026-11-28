@@ -1,8 +1,8 @@
 import { Suspense, type ReactNode } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
-import { Toaster } from 'sonner'
 import { RouteFallback } from '@/components/common/RouteFallback'
 import { AppLayout } from '@/components/layout/AppLayout'
+import { AppToaster } from '@/components/layout/AppToaster'
 import {
   AnalyticsPage,
   BusinessClientsPage,
@@ -51,14 +51,7 @@ export default function App() {
             </Route>
           </Routes>
         </BrowserRouter>
-        <Toaster
-          position="top-right"
-          richColors
-          closeButton
-          toastOptions={{
-            className: 'border-border bg-card text-foreground shadow-elevated',
-          }}
-        />
+        <AppToaster />
       </WorkspaceProvider>
     </ThemeProvider>
   )

@@ -18,20 +18,18 @@ export function PageHeader({ title, description, badge, actions, className }: Pa
         className,
       )}
     >
-      <div className="space-y-1">
+      <div className="min-w-0 space-y-1">
         <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-[22px] font-medium tracking-tight text-foreground sm:text-[24px]">
-            {title}
-          </h1>
+          <h1 className="text-page-title text-foreground sm:text-[1.5rem]">{title}</h1>
           {badge ? <Badge variant="secondary">{badge}</Badge> : null}
         </div>
         {description ? (
-          <p className="max-w-2xl text-[13px] leading-relaxed text-muted-foreground">
-            {description}
-          </p>
+          <p className="max-w-2xl text-body text-muted-foreground">{description}</p>
         ) : null}
       </div>
-      {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
+      {actions ? (
+        <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>
+      ) : null}
     </div>
   )
 }

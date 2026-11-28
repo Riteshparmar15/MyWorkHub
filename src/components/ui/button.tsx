@@ -14,7 +14,9 @@ const buttonVariants = cva(
           'border border-border bg-card text-foreground hover:bg-hover hover:border-border',
         ghost: 'text-foreground hover:bg-hover',
         soft: 'bg-soft text-brand-midnight hover:bg-nav-active dark:text-accent-foreground',
+        mint: 'bg-brand-teal text-white hover:opacity-90',
         destructive: 'bg-destructive text-white hover:opacity-90',
+        link: 'h-auto rounded-none p-0 text-secondary underline-offset-4 hover:underline',
       },
       size: {
         default: 'h-8 px-3',

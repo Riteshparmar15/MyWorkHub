@@ -179,7 +179,7 @@ export function NotesPage() {
       ) : (
         <div className="grid gap-5 xl:grid-cols-[1.05fr_1.2fr]">
           <div className="space-y-4">
-            <section className="rounded-2xl border border-border bg-card p-4 shadow-card">
+            <section className="rounded-lg border border-border bg-card p-4 shadow-card">
               <p className="mb-3 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
                 Recently updated
               </p>
@@ -189,7 +189,7 @@ export function NotesPage() {
                     key={note.id}
                     type="button"
                     onClick={() => setSelectedId(note.id)}
-                    className="rounded-full border border-border bg-background px-3 py-1.5 text-xs text-foreground transition-colors hover:border-primary/30 hover:bg-soft/40"
+                    className="rounded-full border border-border bg-background px-3 py-1.5 text-xs text-foreground transition-colors hover:border-brand-blue/30 hover:bg-soft"
                   >
                     {note.title}
                   </button>

@@ -12,7 +12,7 @@ const toneMap = {
   success: 'success',
   warning: 'warning',
   danger: 'danger',
-  info: 'outline',
+  info: 'info',
   mint: 'mint',
 } as const
 

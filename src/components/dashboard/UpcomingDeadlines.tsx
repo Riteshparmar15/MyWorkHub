@@ -1,4 +1,3 @@
-import { motion } from 'framer-motion'
 import { Briefcase, CalendarClock, FolderKanban, ListTodo } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { PriorityBadge } from '@/components/common/PriorityBadge'
@@ -17,18 +16,13 @@ const typeMeta = {
 
 export function UpcomingDeadlines({ items }: UpcomingDeadlinesProps) {
   return (
-    <motion.section
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.22, delay: 0.1 }}
-      className="rounded-2xl border border-border bg-card p-5 shadow-card sm:p-6"
-    >
-      <div className="mb-4 flex items-center justify-between gap-3">
+    <section className="rounded-lg border border-border bg-card p-4 shadow-card sm:p-5">
+      <div className="mb-3 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <CalendarClock className="h-4 w-4 text-primary" />
+          <CalendarClock className="h-4 w-4 text-brand-blue" strokeWidth={1.75} />
           <div>
-            <h2 className="text-base font-semibold text-foreground">Upcoming deadlines</h2>
-            <p className="text-sm text-muted-foreground">Next commitments on your radar</p>
+            <h2 className="text-[15px] font-medium text-foreground">Upcoming deadlines</h2>
+            <p className="text-[12px] text-muted-foreground">Next commitments on your radar</p>
           </div>
         </div>
         <Button asChild variant="ghost" size="sm">
@@ -36,32 +30,31 @@ export function UpcomingDeadlines({ items }: UpcomingDeadlinesProps) {
         </Button>
       </div>
 
-      <ul className="space-y-2.5">
-        {items.map((item, index) => {
+      <ul className="divide-y divide-border">
+        {items.map((item) => {
           const meta = typeMeta[item.type]
           const Icon = meta.icon
           return (
-            <motion.li
-              key={item.id}
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.04 * index, duration: 0.2 }}
-              className="flex items-center gap-3 rounded-xl border border-border bg-background/60 px-3 py-2.5"
-            >
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-soft text-primary">
-                <Icon className="h-4 w-4" />
+            <li key={item.id} className="flex items-center gap-3 py-2.5">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-soft text-brand-blue">
+                <Icon className="h-3.5 w-3.5" strokeWidth={1.75} />
               </div>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium text-foreground">{item.title}</p>
-                <p className="text-xs text-muted-foreground">
+                <p className="truncate text-[13px] font-medium text-foreground">{item.title}</p>
+                <p className="text-[12px] text-muted-foreground">
                   {meta.label} · {item.dateLabel}
                 </p>
               </div>
-              <PriorityBadge priority={item.priority} />
-            </motion.li>
+              <div className="flex shrink-0 flex-col items-end gap-1">
+                <span className="text-[11px] font-medium text-brand-midnight dark:text-brand-teal">
+                  {item.relativeLabel ?? item.dateLabel}
+                </span>
+                <PriorityBadge priority={item.priority} />
+              </div>
+            </li>
           )
         })}
       </ul>
-    </motion.section>
+    </section>
   )
 }

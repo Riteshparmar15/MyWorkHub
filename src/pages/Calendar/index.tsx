@@ -129,7 +129,7 @@ export function CalendarPage() {
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.2 }}
-          className="rounded-2xl border border-border bg-card p-3 shadow-card sm:p-4"
+          className="rounded-lg border border-border bg-card p-3 shadow-card sm:p-4"
         >
           {view === 'month' ? (
             <>
@@ -170,7 +170,7 @@ export function CalendarPage() {
                       className={cn(
                         'min-h-24 cursor-pointer rounded-xl border p-1.5 text-left transition-colors sm:min-h-28',
                         inMonth ? 'border-border bg-background/50' : 'border-transparent bg-muted/20',
-                        isSelected && 'border-primary/40 bg-soft/50',
+                        isSelected && 'border-brand-blue/40 bg-soft',
                         isToday && 'ring-1 ring-primary/40',
                       )}
                     >
@@ -235,7 +235,7 @@ export function CalendarPage() {
                     }}
                     className={cn(
                       'min-h-40 cursor-pointer rounded-xl border p-2.5 text-left transition-colors',
-                      isSelected ? 'border-primary/40 bg-soft/50' : 'border-border bg-background/50',
+                      isSelected ? 'border-brand-blue/40 bg-soft' : 'border-border bg-background/50',
                       isToday && 'ring-1 ring-primary/40',
                     )}
                   >
@@ -287,10 +287,10 @@ export function CalendarPage() {
         </motion.section>
 
         <div className="space-y-5">
-          <section className="rounded-2xl border border-border bg-card p-5 shadow-card">
+          <section className="rounded-lg border border-border bg-card p-5 shadow-card">
             <div className="mb-3 flex items-center justify-between gap-3">
               <div>
-                <h2 className="text-base font-semibold text-foreground">Selected date</h2>
+                <h2 className="text-[15px] font-medium text-foreground">Selected date</h2>
                 <p className="text-sm text-muted-foreground">
                   {formatDayTitle(parseDateKey(selectedDate))}
                 </p>

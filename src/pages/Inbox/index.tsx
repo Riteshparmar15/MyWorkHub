@@ -63,7 +63,7 @@ export function InboxPage() {
         }
       />
 
-      <section className="rounded-2xl border border-border bg-card p-4 shadow-card sm:p-5">
+      <section className="rounded-lg border border-border bg-card p-4 shadow-card sm:p-5">
         <label htmlFor="inbox-capture" className="text-sm font-medium text-foreground">
           Quick capture
         </label>
@@ -115,7 +115,7 @@ export function InboxPage() {
           {items.map((item) => (
             <li
               key={item.id}
-              className="rounded-2xl border border-border bg-card p-4 shadow-card sm:p-5"
+              className="rounded-lg border border-border bg-card p-4 shadow-card sm:p-5"
             >
               <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
                 <div className="min-w-0 flex-1 space-y-2">
