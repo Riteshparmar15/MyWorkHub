@@ -1,1 +1,0 @@
-import{t as e}from"./badge-cKw_3gaz.js";import{Rt as t,_t as n}from"./index-IikVKBYB.js";var r=t(),i={default:`secondary`,success:`success`,warning:`warning`,danger:`danger`,info:`outline`,mint:`mint`};function a({label:t,tone:a=`default`,className:o}){return(0,r.jsx)(e,{variant:i[a],className:n(o),children:t})}export{a as t};

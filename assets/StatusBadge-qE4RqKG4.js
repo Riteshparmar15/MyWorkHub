@@ -1,0 +1,1 @@
+import{t as e}from"./badge-QnyLS9xM.js";import{Bt as t,vt as n}from"./index-DkzFlYZa.js";var r=t(),i={default:`secondary`,success:`success`,warning:`warning`,danger:`danger`,info:`info`,mint:`mint`};function a({label:t,tone:a=`default`,className:o}){return(0,r.jsx)(e,{variant:i[a],className:n(o),children:t})}export{a as t};
