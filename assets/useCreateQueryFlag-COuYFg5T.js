@@ -1,0 +1,1 @@
+import{Gt as e,Jt as t,Ut as n}from"./index-IikVKBYB.js";var r=t(e(),1);function i(e){let[t,i]=n(),a=(0,r.useRef)(null),o=(0,r.useRef)(e);o.current=e,(0,r.useEffect)(()=>{if(t.get(`create`)!==`1`){a.current=null;return}let e=t.toString();if(a.current===e)return;a.current=e,o.current();let n=new URLSearchParams(t);n.delete(`create`),i(n,{replace:!0})},[t,i])}export{i as t};

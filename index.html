@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en" suppressHydrationWarning>
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/MyWorkHub/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="MyWorkHub — Your space. Your pace. Make today count." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <title>MyWorkHub — Personal Work Management System</title>
+    <script type="module" crossorigin src="/MyWorkHub/assets/index-IikVKBYB.js"></script>
+    <link rel="stylesheet" crossorigin href="/MyWorkHub/assets/index-BgXIegAT.css">
+  </head>
+  <body>
+    <div id="root"></div>
+    <script>
+      ;(function () {
+        var redirect = sessionStorage.getItem('mwh-redirect')
+        if (redirect) {
+          sessionStorage.removeItem('mwh-redirect')
+          if (redirect.indexOf('/MyWorkHub') === 0) {
+            history.replaceState(null, '', redirect)
+          }
+        }
+      })()
+    </script>
+  </body>
+</html>
