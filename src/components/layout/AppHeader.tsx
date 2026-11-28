@@ -1,0 +1,153 @@
+import { ChevronRight, Menu, Search } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { ThemeToggle } from '@/components/common/ThemeToggle'
+import { NotificationPanel } from '@/components/layout/NotificationPanel'
+import { QuickCreateMenu } from '@/components/layout/QuickCreateMenu'
+import { SearchCommand, SearchTrigger } from '@/components/layout/SearchCommand'
+import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+import { Button } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts'
+import { useSidebar } from '@/hooks/useSidebar'
+import { getPageMeta } from '@/lib/navigation'
+import { loadSettings } from '@/lib/settings'
+
+function initialsFromName(name: string) {
+  return name
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? '')
+    .join('')
+}
+
+function breadcrumbFor(pathname: string) {
+  if (pathname.startsWith('/projects/') && pathname !== '/projects') {
+    return [
+      { label: 'Projects', href: '/projects' },
+      { label: 'Details', href: pathname },
+    ]
+  }
+  return null
+}
+
+export function AppHeader() {
+  const location = useLocation()
+  const navigate = useNavigate()
+  const page = getPageMeta(location.pathname)
+  const crumbs = breadcrumbFor(location.pathname)
+  const { setMobileOpen } = useSidebar()
+  const [searchOpen, setSearchOpen] = useState(false)
+  const [profile, setProfile] = useState(() => loadSettings())
+
+  useEffect(() => {
+    const refresh = () => setProfile(loadSettings())
+    window.addEventListener('focus', refresh)
+    return () => window.removeEventListener('focus', refresh)
+  }, [location.pathname])
+
+  useKeyboardShortcuts({
+    onQuickCreateTask: () => navigate('/tasks?create=1'),
+  })
+
+  return (
+    <>
+      <header className="sticky top-0 z-30 border-b border-border bg-background/95 backdrop-blur-[6px]">
+        <div className="flex h-12 items-center gap-3 px-3 sm:px-4 lg:px-6">
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            className="lg:hidden text-muted-foreground"
+            onClick={() => setMobileOpen(true)}
+            aria-label="Open navigation"
+          >
+            <Menu className="h-4 w-4" />
+          </Button>
+
+          <div className="min-w-0 flex-1">
+            {crumbs ? (
+              <nav className="flex min-w-0 items-center gap-1 text-[13px]" aria-label="Breadcrumb">
+                <Link
+                  to={crumbs[0].href}
+                  className="truncate text-muted-foreground transition-ui hover:text-foreground"
+                >
+                  {crumbs[0].label}
+                </Link>
+                <ChevronRight className="h-3 w-3 shrink-0 text-muted-foreground" />
+                <h1 className="truncate font-medium text-foreground">{crumbs[1].label}</h1>
+              </nav>
+            ) : (
+              <h1 className="truncate text-[15px] font-medium tracking-tight text-foreground">
+                {page.title}
+              </h1>
+            )}
+          </div>
+
+          <div className="hidden min-w-0 flex-[1.1] justify-center md:flex">
+            <SearchTrigger onOpen={() => setSearchOpen(true)} />
+          </div>
+
+          <div className="flex items-center gap-1">
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              className="text-muted-foreground md:hidden"
+              onClick={() => setSearchOpen(true)}
+              aria-label="Search"
+            >
+              <Search className="h-4 w-4" />
+            </Button>
+            <QuickCreateMenu />
+            <NotificationPanel />
+            <ThemeToggle />
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  className="rounded-full"
+                  aria-label="User menu"
+                >
+                  <Avatar className="h-7 w-7">
+                    <AvatarFallback className="text-[10px] font-medium">
+                      {initialsFromName(profile.profileName) || 'MW'}
+                    </AvatarFallback>
+                  </Avatar>
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-52">
+                <DropdownMenuLabel>
+                  <div className="flex flex-col gap-0.5">
+                    <span className="text-[13px]">{profile.profileName}</span>
+                    <span className="text-[11px] font-normal text-muted-foreground">
+                      {profile.profileEmail}
+                    </span>
+                  </div>
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={() => navigate('/settings')}>
+                  Profile settings
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => navigate('/settings')}>
+                  Preferences
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => navigate('/analytics')}>
+                  Analytics
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        </div>
+      </header>
+      <SearchCommand open={searchOpen} onOpenChange={setSearchOpen} />
+    </>
+  )
+}

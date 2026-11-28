@@ -1,0 +1,265 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-elevated: var(--elevated);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-soft: var(--soft);
+  --color-mint: var(--mint);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-surface: var(--surface);
+  --color-surface-secondary: var(--surface-secondary);
+  --color-hover: var(--hover);
+  --color-nav-active: var(--nav-active);
+  --color-text-secondary: var(--text-secondary);
+  --color-text-muted: var(--text-muted);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --color-info: var(--info);
+  --color-brand-midnight: var(--brand-midnight);
+  --color-brand-blue: var(--brand-blue);
+  --color-brand-teal: var(--brand-teal);
+
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.625rem;
+  --radius-xl: 0.75rem;
+  --radius-2xl: 0.75rem;
+}
+
+/* ── Light theme — MyWorkHub brand ───────────────────────── */
+:root {
+  /* Brand primaries */
+  --brand-midnight: #263b53;
+  --brand-blue: #426a78;
+  --brand-teal: #78a69a;
+
+  /* Surfaces */
+  --background: #f4f5f2;
+  --sidebar: #eef0ed;
+  --card: #ffffff;
+  --surface: #ffffff;
+  --surface-secondary: #f8f9f7;
+  --elevated: #ffffff;
+  --popover: #ffffff;
+  --muted: #f8f9f7;
+  --soft: #e1e9e7;
+  --hover: #e9ede9;
+  --nav-active: #e1e9e7;
+  --accent: #e1e9e7;
+
+  /* Text */
+  --foreground: #252d36;
+  --card-foreground: #252d36;
+  --popover-foreground: #252d36;
+  --text-secondary: #737c85;
+  --text-muted: #969da3;
+  --muted-foreground: #737c85;
+  --sidebar-foreground: #252d36;
+
+  /* Actions */
+  --primary: #263b53;
+  --primary-foreground: #ffffff;
+  --secondary: #426a78;
+  --secondary-foreground: #ffffff;
+  --accent-foreground: #263b53;
+  --mint: #78a69a;
+
+  /* Functional */
+  --success: #39846b;
+  --warning: #c18a43;
+  --danger: #c45d5d;
+  --info: #557da8;
+  --destructive: #c45d5d;
+
+  /* Chrome */
+  --border: #e4e8e4;
+  --input: #e4e8e4;
+  --ring: #426a78;
+  --sidebar-border: #e4e8e4;
+  --sidebar-accent: #e1e9e7;
+  --sidebar-accent-foreground: #263b53;
+
+  /* Elevation */
+  --shadow-card: 0 1px 2px rgba(37, 45, 54, 0.04);
+  --shadow-elevated: 0 4px 14px rgba(37, 45, 54, 0.08);
+
+  /* Motion */
+  --duration-fast: 140ms;
+  --duration-normal: 180ms;
+  --duration-slow: 220ms;
+}
+
+/* ── Dark theme ──────────────────────────────────────────── */
+.dark {
+  --brand-midnight: #9ab7c8;
+  --brand-blue: #9ab7c8;
+  --brand-teal: #86afa4;
+
+  --background: #151b22;
+  --sidebar: #19212a;
+  --card: #202a35;
+  --surface: #202a35;
+  --surface-secondary: #263340;
+  --elevated: #263340;
+  --popover: #202a35;
+  --muted: #263340;
+  --soft: #263340;
+  --hover: #2c3a48;
+  --nav-active: #263340;
+  --accent: #263340;
+
+  --foreground: #f0f3f5;
+  --card-foreground: #f0f3f5;
+  --popover-foreground: #f0f3f5;
+  --text-secondary: #b0bbc5;
+  --text-muted: #87939f;
+  --muted-foreground: #b0bbc5;
+  --sidebar-foreground: #f0f3f5;
+
+  --primary: #86afa4;
+  --primary-foreground: #151b22;
+  --secondary: #9ab7c8;
+  --secondary-foreground: #151b22;
+  --accent-foreground: #9ab7c8;
+  --mint: #86afa4;
+
+  --success: #4fa384;
+  --warning: #d4a35a;
+  --danger: #d47373;
+  --info: #6d93bc;
+  --destructive: #d47373;
+
+  --border: #34414d;
+  --input: #34414d;
+  --ring: #86afa4;
+  --sidebar-border: #34414d;
+  --sidebar-accent: #263340;
+  --sidebar-accent-foreground: #f0f3f5;
+
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.28);
+  --shadow-elevated: 0 8px 20px rgba(0, 0, 0, 0.4);
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  html {
+    @apply antialiased;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans;
+    margin: 0;
+    min-height: 100vh;
+    font-size: 14px;
+    line-height: 1.5;
+    letter-spacing: -0.006em;
+  }
+
+  #root {
+    min-height: 100vh;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    letter-spacing: -0.02em;
+    font-weight: 550;
+  }
+
+  ::selection {
+    background: color-mix(in srgb, var(--brand-teal) 28%, transparent);
+  }
+
+  :focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--ring) 65%, transparent);
+    outline-offset: 2px;
+  }
+}
+
+@layer utilities {
+  .shadow-card {
+    box-shadow: var(--shadow-card);
+  }
+
+  .shadow-elevated {
+    box-shadow: var(--shadow-elevated);
+  }
+
+  .text-secondary {
+    color: var(--text-secondary);
+  }
+
+  .text-muted-token {
+    color: var(--text-muted);
+  }
+
+  .bg-hover {
+    background-color: var(--hover);
+  }
+
+  .bg-nav-active {
+    background-color: var(--nav-active);
+  }
+
+  .bg-surface {
+    background-color: var(--surface);
+  }
+
+  .bg-surface-secondary {
+    background-color: var(--surface-secondary);
+  }
+
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .transition-ui {
+    transition-property: color, background-color, border-color, box-shadow, opacity, transform;
+    transition-duration: var(--duration-fast);
+    transition-timing-function: ease;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

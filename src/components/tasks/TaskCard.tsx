@@ -1,0 +1,134 @@
+import { motion } from 'framer-motion'
+import { Calendar, CheckCircle2, Circle, MoreHorizontal } from 'lucide-react'
+import { PriorityBadge } from '@/components/common/PriorityBadge'
+import { StatusBadge } from '@/components/common/StatusBadge'
+import { Button } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import { formatShortDate, getProjectName, statusLabel } from '@/lib/workspace-utils'
+import { cn } from '@/lib/utils'
+import type { Project, Task } from '@/types'
+
+type TaskCardProps = {
+  task: Task
+  projects: Project[]
+  onOpen: (task: Task) => void
+  onToggleComplete: (taskId: string) => void
+  onEdit: (task: Task) => void
+  onDelete: (task: Task) => void
+  compact?: boolean
+}
+
+export function TaskCard({
+  task,
+  projects,
+  onOpen,
+  onToggleComplete,
+  onEdit,
+  onDelete,
+  compact = false,
+}: TaskCardProps) {
+  const completed = task.status === 'completed'
+
+  return (
+    <motion.article
+      layout
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, scale: 0.96 }}
+      whileHover={{ y: -2 }}
+      className={cn(
+        'rounded-2xl border border-border bg-card p-4 shadow-card transition-colors hover:border-primary/25',
+        completed && 'opacity-75',
+        compact && 'p-3',
+      )}
+    >
+      <div className="flex items-start gap-3">
+        <button
+          type="button"
+          onClick={() => onToggleComplete(task.id)}
+          className="mt-0.5 text-muted-foreground transition-colors hover:text-primary"
+          aria-label={completed ? 'Mark incomplete' : 'Mark complete'}
+        >
+          {completed ? (
+            <motion.span
+              key="done"
+              initial={{ scale: 0.6 }}
+              animate={{ scale: 1 }}
+              transition={{ type: 'spring', stiffness: 420, damping: 18 }}
+            >
+              <CheckCircle2 className="h-5 w-5 text-primary" />
+            </motion.span>
+          ) : (
+            <Circle className="h-5 w-5" />
+          )}
+        </button>
+
+        <button type="button" onClick={() => onOpen(task)} className="min-w-0 flex-1 text-left">
+          <p
+            className={cn(
+              'text-sm font-medium text-foreground',
+              completed && 'line-through decoration-muted-foreground/70',
+            )}
+          >
+            {task.title}
+          </p>
+          {!compact && task.description ? (
+            <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-muted-foreground">
+              {task.description}
+            </p>
+          ) : null}
+          <div className="mt-2.5 flex flex-wrap items-center gap-2">
+            <PriorityBadge priority={task.priority} />
+            <StatusBadge
+              label={statusLabel(task.status)}
+              tone={
+                task.status === 'completed'
+                  ? 'success'
+                  : task.status === 'in_progress'
+                    ? 'info'
+                    : task.status === 'archived'
+                      ? 'default'
+                      : 'mint'
+              }
+            />
+            <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">
+              {task.category}
+            </span>
+          </div>
+          <div className="mt-2 flex flex-wrap items-center gap-3 text-[11px] text-muted-foreground">
+            <span>{getProjectName(projects, task.projectId)}</span>
+            <span className="inline-flex items-center gap-1">
+              <Calendar className="h-3 w-3" />
+              {formatShortDate(task.dueDate)}
+            </span>
+          </div>
+        </button>
+
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="icon-sm" aria-label="Task actions">
+              <MoreHorizontal className="h-4 w-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onClick={() => onOpen(task)}>Open details</DropdownMenuItem>
+            <DropdownMenuItem onClick={() => onEdit(task)}>Edit</DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              className="text-destructive focus:text-destructive"
+              onClick={() => onDelete(task)}
+            >
+              Delete
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+    </motion.article>
+  )
+}

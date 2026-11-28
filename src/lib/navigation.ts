@@ -1,0 +1,145 @@
+import {
+  BarChart3,
+  BookOpen,
+  Briefcase,
+  CalendarDays,
+  CheckSquare,
+  FolderKanban,
+  Inbox,
+  LayoutDashboard,
+  NotebookPen,
+  ScrollText,
+  Settings,
+  SunMedium,
+  Target,
+  type LucideIcon,
+} from 'lucide-react'
+
+export type NavItem = {
+  title: string
+  href: string
+  icon: LucideIcon
+  description: string
+}
+
+export type NavSection = {
+  label: string
+  items: NavItem[]
+}
+
+export const navigation: NavSection[] = [
+  {
+    label: 'Workspace',
+    items: [
+      {
+        title: 'Dashboard',
+        href: '/',
+        icon: LayoutDashboard,
+        description: 'Your personal command center overview',
+      },
+      {
+        title: 'My Day',
+        href: '/my-day',
+        icon: SunMedium,
+        description: 'Plan and execute today with focus',
+      },
+      {
+        title: 'Inbox',
+        href: '/inbox',
+        icon: Inbox,
+        description: 'Capture ideas and unprocessed items',
+      },
+      {
+        title: 'Tasks',
+        href: '/tasks',
+        icon: CheckSquare,
+        description: 'Manage all your tasks in one place',
+      },
+      {
+        title: 'Projects',
+        href: '/projects',
+        icon: FolderKanban,
+        description: 'Track projects, progress, and deadlines',
+      },
+      {
+        title: 'Calendar',
+        href: '/calendar',
+        icon: CalendarDays,
+        description: 'See schedules, deadlines, and events',
+      },
+      {
+        title: 'Notes',
+        href: '/notes',
+        icon: NotebookPen,
+        description: 'Capture thoughts, ideas, and references',
+      },
+    ],
+  },
+  {
+    label: 'Life & Growth',
+    items: [
+      {
+        title: 'Business & Clients',
+        href: '/business',
+        icon: Briefcase,
+        description: 'Manage clients, leads, and follow-ups',
+      },
+      {
+        title: 'Learning',
+        href: '/learning',
+        icon: BookOpen,
+        description: 'Track skills, courses, and study progress',
+      },
+      {
+        title: 'Goals & Habits',
+        href: '/goals',
+        icon: Target,
+        description: 'Build momentum with goals and habits',
+      },
+      {
+        title: 'Work Journal',
+        href: '/journal',
+        icon: ScrollText,
+        description: 'Reflect on your work and daily wins',
+      },
+    ],
+  },
+  {
+    label: 'Insights & Settings',
+    items: [
+      {
+        title: 'Analytics',
+        href: '/analytics',
+        icon: BarChart3,
+        description: 'Understand your productivity patterns',
+      },
+      {
+        title: 'Settings',
+        href: '/settings',
+        icon: Settings,
+        description: 'Customize your MyWorkHub experience',
+      },
+    ],
+  },
+]
+
+export function getPageMeta(pathname: string): NavItem {
+  const allItems = navigation.flatMap((section) => section.items)
+  const exact = allItems.find((item) => item.href === pathname)
+  if (exact) return exact
+
+  // Longest prefix match so /projects/abc maps to Projects, not Dashboard
+  const nested = allItems
+    .filter((item) => item.href !== '/' && pathname.startsWith(`${item.href}/`))
+    .sort((a, b) => b.href.length - a.href.length)[0]
+
+  return nested ?? allItems[0]
+}
+
+export const quickCreateActions = [
+  { id: 'task', label: 'New task', href: '/tasks?create=1', description: 'Add a task to your workspace' },
+  { id: 'project', label: 'New project', href: '/projects?create=1', description: 'Start a new project' },
+  { id: 'note', label: 'New note', href: '/notes?create=1', description: 'Capture a quick note' },
+  { id: 'client', label: 'New client', href: '/business?create=1', description: 'Add a client or lead' },
+  { id: 'goal', label: 'New goal', href: '/goals?create=1', description: 'Set a new personal goal' },
+] as const
