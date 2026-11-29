@@ -139,8 +139,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const createWorkspace = useCallback(
     async ({ name, email, passphrase, migrateLegacy = false }: CreateWorkspaceInput) => {
       const normalizedEmail = email.trim().toLowerCase()
-      const existingWorkspaces = await workspaceStore.listWorkspaces()
-      if (existingWorkspaces.some((w) => w.email.toLowerCase() === normalizedEmail)) {
+      const existing = await workspaceStore.getWorkspaceByEmail(normalizedEmail)
+      if (existing) {
         throw new DuplicateWorkspaceEmailError(normalizedEmail)
       }
 
@@ -243,8 +243,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const unlockWorkspaceByEmail = useCallback(
     async (email: string, passphrase: string): Promise<boolean> => {
       const normalized = email.trim().toLowerCase()
-      const allWorkspaces = await workspaceStore.listWorkspaces()
-      const match = allWorkspaces.find((w) => w.email.toLowerCase() === normalized)
+      const match = await workspaceStore.getWorkspaceByEmail(normalized)
       if (!match) {
         throw new WorkspaceNotFoundError(normalized)
       }

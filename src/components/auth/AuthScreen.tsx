@@ -425,11 +425,14 @@ export function AuthScreen() {
                     {/* Quick Workspace Selector Pills if multiple local workspaces exist */}
                     {workspaces.length > 1 && (
                       <div className="space-y-1.5">
-                        <span className="text-[11px] font-medium text-muted-foreground">
-                          Saved local profiles
-                        </span>
+                        <div className="flex items-center justify-between text-[11px] font-medium text-muted-foreground">
+                          <span>Recent local profiles</span>
+                          {workspaces.length > 5 && (
+                            <span>+{workspaces.length - 5} more via email</span>
+                          )}
+                        </div>
                         <div className="flex flex-wrap gap-1.5">
-                          {workspaces.map((ws) => {
+                          {workspaces.slice(0, 5).map((ws) => {
                             const isSelected =
                               signInEmail.trim().toLowerCase() === ws.email.toLowerCase()
                             return (

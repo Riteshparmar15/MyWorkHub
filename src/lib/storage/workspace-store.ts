@@ -17,6 +17,13 @@ export class WorkspaceStore {
     return row ?? null
   }
 
+  async getWorkspaceByEmail(email: string): Promise<WorkspaceMetadata | null> {
+    const normalized = email.trim().toLowerCase()
+    if (!normalized) return null
+    const row = await this.db.workspaces.where('email').equals(normalized).first()
+    return row ?? null
+  }
+
   async putWorkspace(workspace: WorkspaceMetadata): Promise<void> {
     await this.db.workspaces.put(workspace)
   }
