@@ -1,5 +1,5 @@
 import { Bell, CheckCheck, Inbox, ListTodo, X } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import {
@@ -9,7 +9,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { loadSettings } from '@/lib/settings'
 import { cn } from '@/lib/utils'
 import { todayISO } from '@/lib/workspace-utils'
 import { useWorkspace } from '@/providers/WorkspaceProvider'
@@ -22,47 +21,19 @@ type Notice = {
   tone: 'danger' | 'warning' | 'info'
 }
 
-type NoticeState = {
-  readIds: string[]
-  dismissedIds: string[]
-}
-
-const NOTIF_STATE_KEY = 'myworkhub.notifications.state.v1'
-
-function loadNoticeState(): NoticeState {
-  try {
-    const raw = localStorage.getItem(NOTIF_STATE_KEY)
-    if (!raw) return { readIds: [], dismissedIds: [] }
-    const parsed = JSON.parse(raw) as Partial<NoticeState>
-    return {
-      readIds: Array.isArray(parsed.readIds) ? parsed.readIds : [],
-      dismissedIds: Array.isArray(parsed.dismissedIds) ? parsed.dismissedIds : [],
-    }
-  } catch {
-    return { readIds: [], dismissedIds: [] }
-  }
-}
-
 export function NotificationPanel() {
   const navigate = useNavigate()
-  const { tasks, inbox } = useWorkspace()
+  const {
+    tasks,
+    inbox,
+    notificationState,
+    privateSettings,
+    markNotificationRead,
+    markAllNotificationsRead,
+    dismissNotification,
+  } = useWorkspace()
   const today = todayISO()
-  const [state, setState] = useState<NoticeState>(loadNoticeState)
-  const [enabled, setEnabled] = useState(() => loadSettings().notificationsEnabled)
-
-  useEffect(() => {
-    const refresh = () => setEnabled(loadSettings().notificationsEnabled)
-    window.addEventListener('myworkhub:settings-updated', refresh)
-    return () => window.removeEventListener('myworkhub:settings-updated', refresh)
-  }, [])
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(NOTIF_STATE_KEY, JSON.stringify(state))
-    } catch {
-      // Ignore storage quota errors
-    }
-  }, [state])
+  const enabled = privateSettings.notificationsEnabled
 
   const rawNotices = useMemo(() => {
     if (!enabled) return []
@@ -109,35 +80,13 @@ export function NotificationPanel() {
   }, [enabled, tasks, inbox, today])
 
   const visibleNotices = useMemo(
-    () => rawNotices.filter((n) => !state.dismissedIds.includes(n.id)),
-    [rawNotices, state.dismissedIds],
+    () => rawNotices.filter((n) => !notificationState.dismissedIds.includes(n.id)),
+    [rawNotices, notificationState.dismissedIds],
   )
   const unreadCount = useMemo(
-    () => visibleNotices.filter((n) => !state.readIds.includes(n.id)).length,
-    [visibleNotices, state.readIds],
+    () => visibleNotices.filter((n) => !notificationState.readIds.includes(n.id)).length,
+    [visibleNotices, notificationState.readIds],
   )
-
-  const markRead = (id: string) => {
-    setState((prev) =>
-      prev.readIds.includes(id) ? prev : { ...prev, readIds: [...prev.readIds, id] },
-    )
-  }
-
-  const dismiss = (id: string) => {
-    setState((prev) => ({
-      ...prev,
-      dismissedIds: prev.dismissedIds.includes(id)
-        ? prev.dismissedIds
-        : [...prev.dismissedIds, id],
-    }))
-  }
-
-  const markAllRead = () => {
-    setState((prev) => ({
-      ...prev,
-      readIds: Array.from(new Set([...prev.readIds, ...visibleNotices.map((n) => n.id)])),
-    }))
-  }
 
   return (
     <DropdownMenu>
@@ -160,7 +109,7 @@ export function NotificationPanel() {
           {unreadCount > 0 ? (
             <button
               type="button"
-              onClick={markAllRead}
+              onClick={() => markAllNotificationsRead(visibleNotices.map((n) => n.id))}
               className="inline-flex items-center gap-1 text-[11px] font-medium text-brand-blue hover:underline"
             >
               <CheckCheck className="h-3 w-3" /> Mark all read
@@ -178,7 +127,7 @@ export function NotificationPanel() {
         ) : visibleNotices.length > 0 ? (
           <ul className="space-y-1 py-1">
             {visibleNotices.map((item) => {
-              const isRead = state.readIds.includes(item.id)
+              const isRead = notificationState.readIds.includes(item.id)
               return (
                 <li
                   key={item.id}
@@ -190,7 +139,7 @@ export function NotificationPanel() {
                   <button
                     type="button"
                     onClick={() => {
-                      markRead(item.id)
+                      markNotificationRead(item.id)
                       navigate(item.href)
                     }}
                     className="flex min-w-0 flex-1 items-start gap-2.5 text-left"
@@ -220,7 +169,7 @@ export function NotificationPanel() {
                     type="button"
                     variant="ghost"
                     size="icon-sm"
-                    onClick={() => dismiss(item.id)}
+                    onClick={() => dismissNotification(item.id)}
                     aria-label={`Dismiss ${item.title}`}
                     className="h-7 w-7 shrink-0 text-muted-foreground"
                   >

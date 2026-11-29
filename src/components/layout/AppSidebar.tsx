@@ -15,6 +15,7 @@ import { prefetchRoute } from '@/lib/lazy-pages'
 import { navigation, type NavItem } from '@/lib/navigation'
 import { loadSettings } from '@/lib/settings'
 import { cn } from '@/lib/utils'
+import { useAuth } from '@/providers/AuthProvider'
 
 function initialsFromName(name: string) {
   return name
@@ -92,6 +93,7 @@ type AppSidebarProps = {
 
 export function AppSidebar({ variant = 'desktop', onNavigate }: AppSidebarProps) {
   const navigate = useNavigate()
+  const { activeWorkspace } = useAuth()
   const { collapsed, toggleCollapsed } = useSidebar()
   const isCollapsed = variant === 'desktop' && collapsed
   const [profile, setProfile] = useState(() => loadSettings())
@@ -184,15 +186,17 @@ export function AppSidebar({ variant = 'desktop', onNavigate }: AppSidebarProps)
         >
           <Avatar className="h-7 w-7">
             <AvatarFallback className="text-[10px] font-medium">
-              {initialsFromName(profile.profileName) || 'MW'}
+              {initialsFromName(activeWorkspace?.name || profile.profileName) || 'MW'}
             </AvatarFallback>
           </Avatar>
           {!isCollapsed ? (
             <div className="min-w-0 flex-1">
               <p className="truncate text-[13px] font-medium text-foreground">
-                {profile.profileName}
+                {activeWorkspace?.name || profile.profileName}
               </p>
-              <p className="truncate text-[11px] text-muted-foreground">{profile.profileRole}</p>
+              <p className="truncate text-[11px] text-muted-foreground">
+                {activeWorkspace?.email || profile.profileRole}
+              </p>
             </div>
           ) : null}
           {!isCollapsed ? (

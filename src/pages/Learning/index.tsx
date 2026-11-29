@@ -10,7 +10,7 @@ import {
   Target,
   Trash2,
 } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
 import { ConfirmationDialog } from '@/components/common/ConfirmationDialog'
@@ -36,37 +36,12 @@ import { cn } from '@/lib/utils'
 import {
   LEARNING_CATEGORIES,
   LEARNING_STATUSES,
-  createId,
   formatShortDate,
   statusLabel,
   todayISO,
 } from '@/lib/workspace-utils'
 import { useWorkspace } from '@/providers/WorkspaceProvider'
-import type { Course, LearningCategory, LearningStatus } from '@/types'
-
-type LearningResource = {
-  id: string
-  title: string
-  url: string
-  category: LearningCategory
-  courseId: string | null
-  notes: string
-  completed: boolean
-  createdAt: string
-}
-
-const RESOURCES_KEY = 'myworkhub.learning.resources.v1'
-
-function loadResources(): LearningResource[] {
-  try {
-    const raw = localStorage.getItem(RESOURCES_KEY)
-    if (!raw) return []
-    const parsed = JSON.parse(raw)
-    return Array.isArray(parsed) ? (parsed as LearningResource[]) : []
-  } catch {
-    return []
-  }
-}
+import type { Course, LearningCategory, LearningResource, LearningStatus } from '@/types'
 
 export function LearningPage() {
   const {
@@ -74,17 +49,19 @@ export function LearningPage() {
     skills,
     studySessions,
     goals,
+    learningResources: resources,
     addCourse,
     updateCourse,
     deleteCourse,
     addStudySession,
+    addLearningResource,
+    updateLearningResource,
+    deleteLearningResource,
   } = useWorkspace()
 
   const [search, setSearch] = useState('')
   const [categoryFilter, setCategoryFilter] = useState('all')
   const [statusFilter, setStatusFilter] = useState<LearningStatus | 'all'>('all')
-
-  const [resources, setResources] = useState<LearningResource[]>(loadResources)
 
   const [formOpen, setFormOpen] = useState(false)
   const [sessionOpen, setSessionOpen] = useState(false)
@@ -121,14 +98,6 @@ export function LearningPage() {
     courseId: '',
     notes: '',
   })
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(RESOURCES_KEY, JSON.stringify(resources))
-    } catch {
-      // Ignore storage quota errors
-    }
-  }, [resources])
 
   const filtered = useMemo(() => {
     const query = search.trim().toLowerCase()
@@ -513,13 +482,7 @@ export function LearningPage() {
                       <button
                         type="button"
                         onClick={() =>
-                          setResources((prev) =>
-                            prev.map((item) =>
-                              item.id === res.id
-                                ? { ...item, completed: !item.completed }
-                                : item,
-                            ),
-                          )
+                          updateLearningResource(res.id, { completed: !res.completed })
                         }
                         className="mt-0.5 shrink-0 text-muted-foreground hover:text-brand-teal"
                         aria-label={`Mark "${res.title}" ${res.completed ? 'incomplete' : 'completed'}`}
@@ -1042,35 +1005,23 @@ export function LearningPage() {
                   return
                 }
                 if (editingResource) {
-                  setResources((prev) =>
-                    prev.map((item) =>
-                      item.id === editingResource.id
-                        ? {
-                            ...item,
-                            title: resourceDraft.title.trim(),
-                            url: resourceDraft.url.trim(),
-                            category: resourceDraft.category,
-                            courseId: resourceDraft.courseId || null,
-                            notes: resourceDraft.notes.trim(),
-                          }
-                        : item,
-                    ),
-                  )
+                  updateLearningResource(editingResource.id, {
+                    title: resourceDraft.title.trim(),
+                    url: resourceDraft.url.trim(),
+                    category: resourceDraft.category,
+                    courseId: resourceDraft.courseId || null,
+                    notes: resourceDraft.notes.trim(),
+                  })
                   toast.success('Resource updated')
                 } else {
-                  setResources((prev) => [
-                    {
-                      id: createId('res'),
-                      title: resourceDraft.title.trim(),
-                      url: resourceDraft.url.trim(),
-                      category: resourceDraft.category,
-                      courseId: resourceDraft.courseId || null,
-                      notes: resourceDraft.notes.trim(),
-                      completed: false,
-                      createdAt: new Date().toISOString(),
-                    },
-                    ...prev,
-                  ])
+                  addLearningResource({
+                    title: resourceDraft.title.trim(),
+                    url: resourceDraft.url.trim(),
+                    category: resourceDraft.category,
+                    courseId: resourceDraft.courseId || null,
+                    notes: resourceDraft.notes.trim(),
+                    completed: false,
+                  })
                   toast.success('Resource added')
                 }
                 setResourceOpen(false)
@@ -1106,7 +1057,7 @@ export function LearningPage() {
         destructive
         onConfirm={() => {
           if (!deletingResource) return
-          setResources((prev) => prev.filter((item) => item.id !== deletingResource.id))
+          deleteLearningResource(deletingResource.id)
           toast.success('Resource deleted')
           setDeletingResource(null)
         }}

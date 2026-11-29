@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion'
 import { CalendarDays, ChevronLeft, ChevronRight, Plus } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useCreateQueryFlag } from '@/hooks/useCreateQueryFlag'
 import { toast } from 'sonner'
 import { CalendarLegend } from '@/components/calendar/CalendarLegend'
@@ -34,30 +34,21 @@ import {
 import { cn } from '@/lib/utils'
 import {
   TASK_CATEGORIES,
-  createId,
   formatDisplayDate,
 } from '@/lib/workspace-utils'
 import { useWorkspace } from '@/providers/WorkspaceProvider'
 import type { CalendarEvent, Task } from '@/types'
 
-const CALENDAR_EVENTS_KEY = 'myworkhub.calendar.events.v1'
 const weekdayLabels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
-
-function loadStandaloneEvents(): CalendarEvent[] {
-  try {
-    const raw = localStorage.getItem(CALENDAR_EVENTS_KEY)
-    if (!raw) return []
-    const parsed = JSON.parse(raw)
-    return Array.isArray(parsed) ? (parsed as CalendarEvent[]) : []
-  } catch {
-    return []
-  }
-}
 
 export function CalendarPage() {
   const {
     tasks,
     projects,
+    calendarEvents: standaloneEvents,
+    addCalendarEvent,
+    updateCalendarEvent,
+    deleteCalendarEvent,
     addTask,
     updateTask,
     deleteTask,
@@ -71,7 +62,6 @@ export function CalendarPage() {
   const [projectFilter, setProjectFilter] = useState('all')
   const [categoryFilter, setCategoryFilter] = useState('all')
 
-  const [standaloneEvents, setStandaloneEvents] = useState<CalendarEvent[]>(loadStandaloneEvents)
   const [taskFormOpen, setTaskFormOpen] = useState(false)
   const [eventFormOpen, setEventFormOpen] = useState(false)
   const [editingEvent, setEditingEvent] = useState<CalendarEvent | null>(null)
@@ -88,14 +78,6 @@ export function CalendarPage() {
   }, [])
 
   useCreateQueryFlag(openCreateEvent)
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(CALENDAR_EVENTS_KEY, JSON.stringify(standaloneEvents))
-    } catch {
-      // Ignore storage quota errors
-    }
-  }, [standaloneEvents])
 
   const allEvents = useMemo(
     () => buildCalendarEvents(tasks, projects, standaloneEvents),
@@ -175,11 +157,7 @@ export function CalendarPage() {
         updateProject(payload.sourceId, { deadline: targetDateKey })
         toast.success(`Project deadline moved to ${formatDisplayDate(targetDateKey)}`)
       } else if (payload.type === 'event') {
-        setStandaloneEvents((prev) =>
-          prev.map((item) =>
-            item.id === payload.id ? { ...item, date: targetDateKey } : item,
-          ),
-        )
+        updateCalendarEvent(payload.id, { date: targetDateKey })
         toast.success(`Event moved to ${formatDisplayDate(targetDateKey)}`)
       }
     } catch {
@@ -667,22 +645,16 @@ export function CalendarPage() {
         defaultDate={selectedDate}
         onSubmit={(draft) => {
           if (editingEvent) {
-            setStandaloneEvents((prev) =>
-              prev.map((item) =>
-                item.id === editingEvent.id ? { ...item, ...draft } : item,
-              ),
-            )
+            updateCalendarEvent(editingEvent.id, draft)
             toast.success('Event updated')
           } else {
-            const next: CalendarEvent = {
-              id: createId('cal'),
+            addCalendarEvent({
               title: draft.title,
               date: draft.date,
               type: 'event',
               priority: draft.priority,
               description: draft.description,
-            }
-            setStandaloneEvents((prev) => [next, ...prev])
+            })
             toast.success('Event created')
           }
         }}
@@ -742,7 +714,7 @@ export function CalendarPage() {
         destructive
         onConfirm={() => {
           if (!deletingEvent) return
-          setStandaloneEvents((prev) => prev.filter((item) => item.id !== deletingEvent.id))
+          deleteCalendarEvent(deletingEvent.id)
           toast.success('Event deleted')
           setDeletingEvent(null)
         }}

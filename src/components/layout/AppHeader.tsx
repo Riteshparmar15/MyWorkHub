@@ -1,4 +1,4 @@
-import { BarChart3, ChevronRight, Database, Menu, Search, User } from 'lucide-react'
+import { BarChart3, ChevronRight, Database, Lock, Menu, Search, User, Users } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { ThemeToggle } from '@/components/common/ThemeToggle'
@@ -20,6 +20,7 @@ import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts'
 import { useSidebar } from '@/hooks/useSidebar'
 import { getPageMeta } from '@/lib/navigation'
 import { loadSettings } from '@/lib/settings'
+import { useAuth } from '@/providers/AuthProvider'
 
 function initialsFromName(name: string) {
   return name
@@ -43,6 +44,7 @@ function breadcrumbFor(pathname: string) {
 export function AppHeader() {
   const location = useLocation()
   const navigate = useNavigate()
+  const { activeWorkspace, workspaces, lockWorkspace, switchWorkspace } = useAuth()
   const page = getPageMeta(location.pathname)
   const crumbs = breadcrumbFor(location.pathname)
   const { setMobileOpen } = useSidebar()
@@ -120,6 +122,16 @@ export function AppHeader() {
             <QuickCreateMenu />
             <NotificationPanel />
             <ThemeToggle />
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              className="text-muted-foreground hover:text-foreground"
+              onClick={lockWorkspace}
+              aria-label="Lock workspace"
+              title="Lock workspace"
+            >
+              <Lock className="h-4 w-4" />
+            </Button>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button
@@ -130,32 +142,43 @@ export function AppHeader() {
                 >
                   <Avatar className="h-7 w-7">
                     <AvatarFallback className="text-[10px] font-medium">
-                      {initialsFromName(profile.profileName) || 'MW'}
+                      {initialsFromName(activeWorkspace?.name || profile.profileName) || 'MW'}
                     </AvatarFallback>
                   </Avatar>
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-52">
+              <DropdownMenuContent align="end" className="w-56">
                 <DropdownMenuLabel>
                   <div className="flex flex-col gap-0.5">
-                    <span className="text-[13px]">{profile.profileName}</span>
+                    <span className="text-[13px]">{activeWorkspace?.name || profile.profileName}</span>
                     <span className="text-[11px] font-normal text-muted-foreground">
-                      {profile.profileEmail}
+                      {activeWorkspace?.email || profile.profileEmail}
                     </span>
                   </div>
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={() => navigate('/settings')}>
                   <User className="text-muted-foreground" />
-                  Profile & preferences
+                  Profile &amp; preferences
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => navigate('/settings')}>
                   <Database className="text-muted-foreground" />
-                  Data & backup
+                  Data &amp; backup
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => navigate('/analytics')}>
                   <BarChart3 className="text-muted-foreground" />
                   Analytics
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                {workspaces.length > 1 ? (
+                  <DropdownMenuItem onClick={() => switchWorkspace()}>
+                    <Users className="text-muted-foreground" />
+                    Switch workspace
+                  </DropdownMenuItem>
+                ) : null}
+                <DropdownMenuItem onClick={lockWorkspace}>
+                  <Lock className="text-muted-foreground" />
+                  Lock workspace
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>

@@ -43,27 +43,18 @@ const GROUP_ORDER = [
   'Journal',
 ] as const
 
-function loadLearningResources(): { id: string; title: string; category: string }[] {
-  try {
-    const raw = localStorage.getItem('myworkhub.learning.resources.v1')
-    const parsed = raw ? JSON.parse(raw) : []
-    return Array.isArray(parsed) ? parsed : []
-  } catch {
-    return []
-  }
-}
-
 export function SearchCommand({ open, onOpenChange }: SearchCommandProps) {
   const navigate = useNavigate()
   const { setTheme } = useTheme()
   const { toggleCollapsed } = useSidebar()
-  const { tasks, projects, notes, clients, courses, journalEntries } = useWorkspace()
+  const { tasks, projects, notes, clients, courses, learningResources, journalEntries } =
+    useWorkspace()
   const [query, setQuery] = useState('')
   const [activeIndex, setActiveIndex] = useState(0)
 
   const results = useMemo(() => {
     const q = query.trim().toLowerCase()
-    const resources = open ? loadLearningResources() : []
+    const resources = learningResources
 
     const pages: SearchResult[] = navigation.flatMap((section) =>
       section.items.map((item) => ({
@@ -207,13 +198,13 @@ export function SearchCommand({ open, onOpenChange }: SearchCommandProps) {
         GROUP_ORDER.indexOf(b.group as (typeof GROUP_ORDER)[number]),
     )
   }, [
-    open,
     query,
     tasks,
     projects,
     notes,
     clients,
     courses,
+    learningResources,
     journalEntries,
     setTheme,
     toggleCollapsed,

@@ -1,8 +1,18 @@
-import { Database, Download, RotateCcw, ShieldAlert, Upload } from 'lucide-react'
+import {
+  Database,
+  Download,
+  FolderOutput,
+  History,
+  KeyRound,
+  Lock,
+  ShieldAlert,
+  ShieldCheck,
+  Trash2,
+  Upload,
+} from 'lucide-react'
 import { useTheme } from 'next-themes'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
-import { z } from 'zod'
 import { ConfirmationDialog } from '@/components/common/ConfirmationDialog'
 import { PageHeader } from '@/components/common/PageHeader'
 import { Badge } from '@/components/ui/badge'
@@ -20,48 +30,82 @@ import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
 import { useSidebar } from '@/hooks/useSidebar'
+import {
+  buildEncryptedBackupEnvelope,
+  importEncryptedBackupAsNewWorkspace,
+  inspectEncryptedBackup,
+  isFileSystemBackupSupported,
+  listLocalSnapshots,
+  restoreLocalSnapshot,
+  saveEncryptedBackupToDirectory,
+  type BackupInspection,
+} from '@/lib/backup/backup-service'
 import { APP_FULL_NAME, APP_NAME, APP_TAGLINE } from '@/lib/constants'
-import { loadWorkspaceSnapshot, seedDatabase } from '@/lib/db'
-import { defaultSettings, loadSettings, saveSettings, type AppSettings } from '@/lib/settings'
-import { PRIORITIES } from '@/lib/workspace-utils'
+import { evaluatePassphrase } from '@/lib/crypto/passphrase-policy'
+import {
+  clearLegacyPlaintextStorage,
+  getLegacyMigrationStatus,
+} from '@/lib/migration/legacy-migration'
+import type { AppSettings } from '@/lib/settings'
+import type { BackupSnapshotRow, MigrationStatusRow } from '@/lib/storage/types'
+import { PRIORITIES, formatDisplayDate } from '@/lib/workspace-utils'
+import { useAuth } from '@/providers/AuthProvider'
 import { useWorkspace } from '@/providers/WorkspaceProvider'
-import type { Priority, WorkspaceSnapshot } from '@/types'
-
-const snapshotSchema = z.object({
-  version: z.number().optional(),
-  exportedAt: z.string().optional(),
-  tasks: z.array(z.record(z.string(), z.unknown())),
-  projects: z.array(z.record(z.string(), z.unknown())),
-  inbox: z.array(z.record(z.string(), z.unknown())),
-  notes: z.array(z.record(z.string(), z.unknown())),
-  clients: z.array(z.record(z.string(), z.unknown())),
-  courses: z.array(z.record(z.string(), z.unknown())),
-  skills: z.array(z.record(z.string(), z.unknown())),
-  studySessions: z.array(z.record(z.string(), z.unknown())),
-  goals: z.array(z.record(z.string(), z.unknown())),
-  habits: z.array(z.record(z.string(), z.unknown())),
-  journalEntries: z.array(z.record(z.string(), z.unknown())),
-  settings: z.record(z.string(), z.unknown()).optional(),
-})
+import type { Priority } from '@/types'
 
 export function SettingsPage() {
   const { theme, setTheme } = useTheme()
   const { collapsed, setCollapsed } = useSidebar()
+  const {
+    activeWorkspace,
+    activeKey,
+    lockWorkspace,
+    updateWorkspaceMetadata,
+    rotatePassphrase,
+    deleteActiveWorkspace,
+    refreshWorkspaces,
+  } = useAuth()
   const workspace = useWorkspace()
   const fileRef = useRef<HTMLInputElement>(null)
 
-  const [settings, setSettings] = useState<AppSettings>(defaultSettings)
+  const settings = workspace.privateSettings
   const [mounted, setMounted] = useState(false)
   const [storageInfo, setStorageInfo] = useState<{ usageMb?: string; quotaMb?: string }>({})
+  const [snapshots, setSnapshots] = useState<BackupSnapshotRow[]>([])
+  const [migrationStatus, setMigrationStatus] = useState<MigrationStatusRow | null>(null)
 
-  const [pendingImport, setPendingImport] = useState<WorkspaceSnapshot | null>(null)
-  const [resetDemoOpen, setResetDemoOpen] = useState(false)
-  const [clearAllOpen, setClearAllOpen] = useState(false)
-  const [clearConfirmText, setClearConfirmText] = useState('')
+  // Passphrase rotation state
+  const [currentPass, setCurrentPass] = useState('')
+  const [newPass, setNewPass] = useState('')
+  const [confirmPass, setConfirmPass] = useState('')
+  const [rotating, setRotating] = useState(false)
+  const newPassStrength = useMemo(() => evaluatePassphrase(newPass), [newPass])
+
+  // Import encrypted backup state
+  const [importRaw, setImportRaw] = useState<string | null>(null)
+  const [importPreview, setImportPreview] = useState<BackupInspection | null>(null)
+  const [importPassphrase, setImportPassphrase] = useState('')
+  const [importing, setImporting] = useState(false)
+
+  // Confirmations
+  const [restoreSnapTarget, setRestoreSnapTarget] = useState<BackupSnapshotRow | null>(null)
+  const [clearLegacyOpen, setClearLegacyOpen] = useState(false)
+  const [deleteWsOpen, setDeleteWsOpen] = useState(false)
+  const [deleteWsText, setDeleteWsText] = useState('')
+
+  const loadSecurityMeta = useCallback(async () => {
+    if (!activeWorkspace) return
+    const [snaps, mig] = await Promise.all([
+      listLocalSnapshots(activeWorkspace.id),
+      getLegacyMigrationStatus(),
+    ])
+    setSnapshots(snaps)
+    setMigrationStatus(mig)
+  }, [activeWorkspace])
 
   useEffect(() => {
-    setSettings(loadSettings())
     setMounted(true)
+    void loadSecurityMeta()
 
     if (typeof navigator !== 'undefined' && navigator.storage?.estimate) {
       void navigator.storage
@@ -75,14 +119,16 @@ export function SettingsPage() {
         })
         .catch(() => {})
     }
-  }, [])
+  }, [loadSecurityMeta, workspace.lastBackupAt])
 
   const update = <K extends keyof AppSettings>(key: K, value: AppSettings[K]) => {
-    setSettings((prev) => {
-      const next = { ...prev, [key]: value }
-      saveSettings(next)
-      return next
-    })
+    workspace.updatePrivateSettings({ [key]: value })
+    if (key === 'profileName' && typeof value === 'string' && value.trim()) {
+      void updateWorkspaceMetadata({ name: value.trim() })
+    }
+    if (key === 'profileEmail' && typeof value === 'string' && value.trim()) {
+      void updateWorkspaceMetadata({ email: value.trim().toLowerCase() })
+    }
   }
 
   const totalRecords =
@@ -96,111 +142,140 @@ export function SettingsPage() {
     workspace.studySessions.length +
     workspace.goals.length +
     workspace.habits.length +
-    workspace.journalEntries.length
+    workspace.journalEntries.length +
+    workspace.calendarEvents.length +
+    workspace.learningResources.length
 
-  const exportJson = () => {
-    const snapshot: WorkspaceSnapshot = {
-      version: 1,
-      exportedAt: new Date().toISOString(),
-      tasks: workspace.tasks,
-      projects: workspace.projects,
-      inbox: workspace.inbox,
-      notes: workspace.notes,
-      clients: workspace.clients,
-      courses: workspace.courses,
-      skills: workspace.skills,
-      studySessions: workspace.studySessions,
-      goals: workspace.goals,
-      habits: workspace.habits,
-      journalEntries: workspace.journalEntries,
-      settings: {
-        profileName: settings.profileName,
-        profileEmail: settings.profileEmail,
-        profileRole: settings.profileRole,
-        defaultTaskPriority: settings.defaultTaskPriority,
-        notificationsEnabled: settings.notificationsEnabled,
-        emailDigest: settings.emailDigest,
-        reminderSound: settings.reminderSound,
-        compactMode: settings.compactMode,
-        showDemoBadges: settings.showDemoBadges,
-      },
-    }
-    const blob = new Blob([JSON.stringify(snapshot, null, 2)], { type: 'application/json' })
-    const url = URL.createObjectURL(blob)
-    const anchor = document.createElement('a')
-    anchor.href = url
-    anchor.download = `myworkhub-backup-${new Date().toISOString().slice(0, 10)}.json`
-    anchor.click()
-    URL.revokeObjectURL(url)
-    toast.success('Workspace backup exported as JSON')
-  }
-
-  const handleFileSelected = async (file: File) => {
+  const handleExportEncrypted = async () => {
+    if (!activeWorkspace || !activeKey || !workspace.repository) return
     try {
-      const text = await file.text()
-      const raw = JSON.parse(text)
-      const parsed = snapshotSchema.safeParse(raw)
-      if (!parsed.success) {
-        toast.error('Invalid backup format', {
-          description: 'The selected JSON file does not match the MyWorkHub snapshot schema.',
-        })
-        return
-      }
-      setPendingImport(raw as WorkspaceSnapshot)
+      const envelope = await buildEncryptedBackupEnvelope({
+        workspace: activeWorkspace,
+        key: activeKey,
+        repository: workspace.repository,
+      })
+      const json = JSON.stringify(envelope, null, 2)
+      const blob = new Blob([json], { type: 'application/json' })
+      const url = URL.createObjectURL(blob)
+      const anchor = document.createElement('a')
+      anchor.href = url
+      anchor.download = `myworkhub-${activeWorkspace.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${new Date().toISOString().slice(0, 10)}.mwhbackup.json`
+      anchor.click()
+      URL.revokeObjectURL(url)
+      toast.success('Encrypted backup exported')
     } catch {
-      toast.error('Could not read that JSON file')
+      toast.error('Failed to export encrypted backup')
     }
   }
 
-  const confirmImport = () => {
-    if (!pendingImport) return
-    workspace.replaceWorkspace(pendingImport)
-    if (pendingImport.settings) {
-      const next = { ...defaultSettings, ...pendingImport.settings }
-      setSettings(next)
-      saveSettings(next)
-    }
-    setPendingImport(null)
-    toast.success('Workspace restored from backup')
-  }
-
-  const handleClearAll = () => {
-    if (clearConfirmText.trim().toUpperCase() !== 'CLEAR') return
-    workspace.replaceWorkspace({
-      version: 1,
-      exportedAt: new Date().toISOString(),
-      tasks: [],
-      projects: [],
-      inbox: [],
-      notes: [],
-      clients: [],
-      courses: [],
-      skills: [],
-      studySessions: [],
-      goals: [],
-      habits: [],
-      journalEntries: [],
-    })
+  const handleSaveToDirectory = async () => {
+    if (!activeWorkspace || !activeKey || !workspace.repository) return
     try {
-      localStorage.removeItem('myworkhub.calendar.events.v1')
-      localStorage.removeItem('myworkhub.myday.blocks.v1')
-      localStorage.removeItem('myworkhub.myday.notes.v1')
-      localStorage.removeItem('myworkhub.learning.resources.v1')
-      localStorage.removeItem('myworkhub.notifications.state.v1')
-    } catch {
-      // Ignore storage errors
+      const picker = (
+        window as Window & { showDirectoryPicker?: () => Promise<FileSystemDirectoryHandle> }
+      ).showDirectoryPicker
+      if (!picker) return
+      const dirHandle = await picker()
+      const envelope = await buildEncryptedBackupEnvelope({
+        workspace: activeWorkspace,
+        key: activeKey,
+        repository: workspace.repository,
+      })
+      const filename = `myworkhub-backup-${new Date().toISOString().slice(0, 10)}.mwhbackup.json`
+      await saveEncryptedBackupToDirectory(dirHandle, filename, JSON.stringify(envelope, null, 2))
+      toast.success(`Encrypted backup saved to selected folder (${filename})`)
+    } catch (err) {
+      if (err instanceof Error && err.name === 'AbortError') return
+      toast.error(err instanceof Error ? err.message : 'Could not write to selected folder')
     }
-    setClearConfirmText('')
-    setClearAllOpen(false)
-    toast.success('All workspace records cleared')
+  }
+
+  const handleImportFile = async (file: File) => {
+    try {
+      const raw = await file.text()
+      const preview = await inspectEncryptedBackup(raw)
+      setImportRaw(raw)
+      setImportPreview(preview)
+      setImportPassphrase('')
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Invalid encrypted backup file')
+    }
+  }
+
+  const handleConfirmImport = async (event: React.FormEvent) => {
+    event.preventDefault()
+    if (!importRaw || !importPassphrase) return
+    setImporting(true)
+    try {
+      const result = await importEncryptedBackupAsNewWorkspace({
+        rawJson: importRaw,
+        passphrase: importPassphrase,
+      })
+      await refreshWorkspaces()
+      setImportRaw(null)
+      setImportPreview(null)
+      setImportPassphrase('')
+      toast.success(
+        `Restored "${result.workspace.name}" (${result.restoredCount} records). Switch workspace to unlock it.`,
+      )
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not decrypt backup')
+    } finally {
+      setImporting(false)
+    }
+  }
+
+  const handleRotatePassphrase = async (event: React.FormEvent) => {
+    event.preventDefault()
+    if (!currentPass) {
+      toast.error('Enter your current passphrase')
+      return
+    }
+    if (!newPassStrength.valid) {
+      toast.error('New passphrase does not meet security policy')
+      return
+    }
+    if (newPass !== confirmPass) {
+      toast.error('New passphrases do not match')
+      return
+    }
+    setRotating(true)
+    try {
+      await rotatePassphrase(currentPass, newPass)
+      setCurrentPass('')
+      setNewPass('')
+      setConfirmPass('')
+      await loadSecurityMeta()
+      toast.success('Passphrase rotated and all records re-encrypted')
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Passphrase rotation failed')
+    } finally {
+      setRotating(false)
+    }
+  }
+
+  const handleRestoreSnapshot = async () => {
+    if (!restoreSnapTarget || !activeWorkspace || !activeKey || !workspace.repository) return
+    try {
+      const count = await restoreLocalSnapshot({
+        snapshotId: restoreSnapTarget.id,
+        workspace: activeWorkspace,
+        key: activeKey,
+        repository: workspace.repository,
+      })
+      toast.success(`Restored ${count} records from snapshot. Reloading workspace...`)
+      window.location.reload()
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Snapshot restore failed')
+    }
   }
 
   return (
     <div className="mx-auto w-full max-w-4xl space-y-5">
       <PageHeader
         title="Settings"
-        description="Manage your profile, appearance, workspace defaults, notifications, and local backups."
-        badge="Local-first"
+        description="Manage your profile, appearance, workspace defaults, and encrypted security."
+        badge="AES-256-GCM"
       />
 
       {/* 1. Profile */}
@@ -236,7 +311,296 @@ export function SettingsPage() {
         </div>
       </section>
 
-      {/* 2. Appearance */}
+      {/* 2. Security & Privacy */}
+      <section className="space-y-5 rounded-lg border border-border bg-card p-5 shadow-card sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <ShieldCheck className="h-4 w-4 text-brand-blue" />
+            <div>
+              <h2 className="text-section-title text-foreground">Security &amp; Privacy</h2>
+              <p className="text-meta">
+                Passphrase rotation, auto-lock, encrypted backups, and workspace isolation.
+              </p>
+            </div>
+          </div>
+          <Button type="button" variant="outline" size="sm" onClick={lockWorkspace}>
+            <Lock className="h-3.5 w-3.5" /> Lock now
+          </Button>
+        </div>
+
+        {/* Workspace profile info */}
+        {activeWorkspace ? (
+          <div className="grid gap-3 rounded-md border border-border bg-surface-secondary/60 p-3.5 text-meta sm:grid-cols-3">
+            <div>
+              <p className="text-label">Workspace ID</p>
+              <p className="mt-1 truncate font-mono text-[11px] text-foreground">
+                {activeWorkspace.id}
+              </p>
+            </div>
+            <div>
+              <p className="text-label">KDF</p>
+              <p className="mt-1 text-foreground">
+                PBKDF2-SHA256 ({activeWorkspace.kdf.iterations.toLocaleString()} iter)
+              </p>
+            </div>
+            <div>
+              <p className="text-label">Last unlocked</p>
+              <p className="mt-1 text-foreground">
+                {activeWorkspace.lastUnlockedAt
+                  ? formatDisplayDate(activeWorkspace.lastUnlockedAt)
+                  : 'Current session'}
+              </p>
+            </div>
+          </div>
+        ) : null}
+
+        {/* Auto-lock & Retention */}
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <Label htmlFor="security-autolock">Auto-lock inactivity timeout</Label>
+            <Select
+              id="security-autolock"
+              value={String(activeWorkspace?.autoLockMinutes ?? 15)}
+              onChange={(e) => {
+                const mins = Number(e.target.value)
+                void updateWorkspaceMetadata({ autoLockMinutes: mins })
+                toast.success(mins === 0 ? 'Auto-lock disabled' : `Auto-lock set to ${mins} min`)
+              }}
+            >
+              <option value="5">5 minutes</option>
+              <option value="15">15 minutes (Recommended)</option>
+              <option value="30">30 minutes</option>
+              <option value="60">60 minutes</option>
+              <option value="0">Manual lock only</option>
+            </Select>
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="security-retention">Automatic snapshot retention</Label>
+            <Select
+              id="security-retention"
+              value={String(activeWorkspace?.backupRetention ?? 7)}
+              onChange={(e) => {
+                const count = Number(e.target.value)
+                void updateWorkspaceMetadata({ backupRetention: count })
+                toast.success(`Snapshot retention set to ${count}`)
+              }}
+            >
+              <option value="5">Keep latest 5 snapshots</option>
+              <option value="7">Keep latest 7 snapshots</option>
+              <option value="10">Keep latest 10 snapshots</option>
+            </Select>
+          </div>
+        </div>
+
+        {/* Change Passphrase (Key Rotation) */}
+        <form
+          onSubmit={handleRotatePassphrase}
+          className="space-y-3 rounded-md border border-border bg-surface-secondary/50 p-4"
+        >
+          <div className="flex items-center gap-2">
+            <KeyRound className="h-4 w-4 text-brand-blue" />
+            <p className="text-card-title text-foreground">Change passphrase (full key rotation)</p>
+          </div>
+          <p className="text-meta">
+            Re-encrypts all records with a fresh salt and new AES-256-GCM key after verifying your current passphrase.
+          </p>
+          <div className="grid gap-3 sm:grid-cols-3">
+            <div className="space-y-1">
+              <Label htmlFor="rot-current">Current passphrase</Label>
+              <Input
+                id="rot-current"
+                type="password"
+                value={currentPass}
+                onChange={(e) => setCurrentPass(e.target.value)}
+              />
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor="rot-new">New passphrase ({newPassStrength.label})</Label>
+              <Input
+                id="rot-new"
+                type="password"
+                value={newPass}
+                onChange={(e) => setNewPass(e.target.value)}
+              />
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor="rot-confirm">Confirm new passphrase</Label>
+              <Input
+                id="rot-confirm"
+                type="password"
+                value={confirmPass}
+                onChange={(e) => setConfirmPass(e.target.value)}
+              />
+            </div>
+          </div>
+          <Button type="submit" size="sm" disabled={rotating}>
+            {rotating ? 'Rotating keys & re-encrypting...' : 'Rotate passphrase'}
+          </Button>
+        </form>
+
+        {/* Encrypted Backup & Snapshots */}
+        <div className="space-y-3 rounded-md border border-border bg-surface-secondary/50 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Database className="h-4 w-4 text-brand-blue" />
+              <p className="text-card-title text-foreground">Encrypted backups &amp; snapshots</p>
+            </div>
+            <Badge variant="outline">{totalRecords} records</Badge>
+          </div>
+
+          <p className="text-meta">
+            Last automatic snapshot:{' '}
+            {workspace.lastBackupAt
+              ? new Date(workspace.lastBackupAt).toLocaleString()
+              : snapshots[0]
+                ? new Date(snapshots[0].createdAt).toLocaleString()
+                : 'None yet'}
+            {storageInfo.usageMb ? ` · ${storageInfo.usageMb} MB browser storage used` : ''}
+          </p>
+          {workspace.lastBackupError ? (
+            <p className="text-xs text-danger">{workspace.lastBackupError}</p>
+          ) : null}
+
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" size="sm" onClick={() => void handleExportEncrypted()}>
+              <Download className="h-3.5 w-3.5" /> Export encrypted backup
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => fileRef.current?.click()}
+            >
+              <Upload className="h-3.5 w-3.5" /> Import encrypted backup
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={async () => {
+                await workspace.triggerManualSnapshot()
+                await loadSecurityMeta()
+                toast.success('Encrypted snapshot saved')
+              }}
+            >
+              <History className="h-3.5 w-3.5" /> Snapshot now
+            </Button>
+            {isFileSystemBackupSupported() ? (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => void handleSaveToDirectory()}
+              >
+                <FolderOutput className="h-3.5 w-3.5" /> Save to folder
+              </Button>
+            ) : null}
+            <input
+              ref={fileRef}
+              type="file"
+              accept="application/json,.json,.mwhbackup.json"
+              className="hidden"
+              onChange={(event) => {
+                const file = event.target.files?.[0]
+                if (file) void handleImportFile(file)
+                event.target.value = ''
+              }}
+            />
+          </div>
+
+          {snapshots.length > 0 ? (
+            <div className="space-y-1.5 pt-2">
+              <p className="text-label">Local snapshots ({snapshots.length})</p>
+              <ul className="divide-y divide-border rounded-md border border-border bg-card">
+                {snapshots.slice(0, 5).map((snap) => (
+                  <li
+                    key={snap.id}
+                    className="flex items-center justify-between gap-3 px-3 py-2 text-xs"
+                  >
+                    <div>
+                      <span className="font-medium text-foreground">
+                        {new Date(snap.createdAt).toLocaleString()}
+                      </span>
+                      <span className="ml-2 text-meta">
+                        {snap.recordCount} records · {snap.auto ? 'Auto' : 'Manual'}
+                      </span>
+                    </div>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => setRestoreSnapTarget(snap)}
+                    >
+                      Restore
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+
+          <p className="text-[11px] leading-relaxed text-text-secondary">
+            Automatic snapshots are stored in this browser only and do not protect against device loss or clearing browser storage. Export an encrypted backup file for off-device safety.
+          </p>
+        </div>
+
+        {/* Migration status */}
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-surface-secondary/50 p-4 text-xs">
+          <div>
+            <p className="font-medium text-foreground">
+              Legacy plaintext migration:{' '}
+              <span className="capitalize">{migrationStatus?.status ?? 'Not needed'}</span>
+            </p>
+            <p className="mt-0.5 text-meta">
+              Original localStorage records are preserved until you explicitly remove them.
+            </p>
+          </div>
+          {migrationStatus?.status === 'completed' ? (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => setClearLegacyOpen(true)}
+            >
+              Remove legacy plaintext
+            </Button>
+          ) : null}
+        </div>
+
+        {/* Security limitations notice (Section 14) */}
+        <div className="rounded-md border border-border bg-surface-secondary/50 p-3.5 text-[11px] leading-relaxed text-text-secondary">
+          <p className="font-semibold text-foreground">Security model &amp; limitations</p>
+          <ul className="mt-1 list-disc space-y-0.5 pl-4">
+            <li>Email is a local workspace identifier only (not verified, no cloud sync or auth).</li>
+            <li>Lost passphrases cannot be reset or recovered to decrypt existing data.</li>
+            <li>Client-side encryption protects data at rest, not against malicious scripts running while unlocked.</li>
+          </ul>
+        </div>
+
+        {/* Delete Workspace */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+          <div>
+            <p className="text-card-title text-danger">Delete active workspace</p>
+            <p className="text-meta">
+              Permanently deletes this workspace, its encrypted records, and its local snapshots.
+            </p>
+          </div>
+          <Button
+            type="button"
+            variant="destructive"
+            size="sm"
+            onClick={() => {
+              setDeleteWsText('')
+              setDeleteWsOpen(true)
+            }}
+          >
+            <Trash2 className="h-3.5 w-3.5" /> Delete workspace
+          </Button>
+        </div>
+      </section>
+
+      {/* 3. Appearance */}
       <section className="rounded-lg border border-border bg-card p-5 shadow-card sm:p-6">
         <h2 className="text-section-title text-foreground">Appearance</h2>
         <p className="mt-0.5 text-meta">Theme, density, sidebar layout, and motion preferences.</p>
@@ -298,10 +662,10 @@ export function SettingsPage() {
         </div>
       </section>
 
-      {/* 3. Workspace */}
+      {/* 4. Workspace Preferences */}
       <section className="rounded-lg border border-border bg-card p-5 shadow-card sm:p-6">
         <h2 className="text-section-title text-foreground">Workspace</h2>
-        <p className="mt-0.5 text-meta">Default formats and module views saved to this browser.</p>
+        <p className="mt-0.5 text-meta">Default formats and module views encrypted with your workspace.</p>
 
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
@@ -386,7 +750,7 @@ export function SettingsPage() {
         </div>
       </section>
 
-      {/* 4. Notifications */}
+      {/* 5. Notifications */}
       <section className="rounded-lg border border-border bg-card p-5 shadow-card sm:p-6">
         <h2 className="text-section-title text-foreground">Notifications</h2>
         <p className="mt-0.5 text-meta">In-app reminder preferences stored locally.</p>
@@ -416,74 +780,6 @@ export function SettingsPage() {
         </div>
       </section>
 
-      {/* 5. Data & Privacy */}
-      <section className="rounded-lg border border-border bg-card p-5 shadow-card sm:p-6">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="text-section-title text-foreground">Data &amp; Privacy</h2>
-            <p className="mt-0.5 text-meta">
-              All records live in this browser&apos;s IndexedDB and localStorage. Export backups regularly.
-            </p>
-          </div>
-          <Badge variant="outline">{totalRecords} total records</Badge>
-        </div>
-
-        <div className="mt-4 rounded-md border border-border bg-surface-secondary/60 p-3.5 text-meta">
-          <div className="flex flex-wrap items-center gap-2 text-foreground">
-            <Database className="h-4 w-4 text-brand-blue" />
-            <span className="font-medium">Local storage status</span>
-            {storageInfo.usageMb ? (
-              <span className="ml-auto text-meta">
-                {storageInfo.usageMb} MB used
-                {storageInfo.quotaMb ? ` of ${storageInfo.quotaMb} MB quota` : ''}
-              </span>
-            ) : null}
-          </div>
-          <p className="mt-2">
-            {workspace.tasks.length} tasks · {workspace.projects.length} projects ·{' '}
-            {workspace.notes.length} notes · {workspace.clients.length} clients ·{' '}
-            {workspace.journalEntries.length} journal entries
-          </p>
-        </div>
-
-        <div className="mt-4 flex flex-wrap gap-2">
-          <Button type="button" onClick={exportJson}>
-            <Download className="h-4 w-4" /> Export backup (JSON)
-          </Button>
-          <Button type="button" variant="outline" onClick={() => fileRef.current?.click()}>
-            <Upload className="h-4 w-4" /> Import backup (JSON)
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => setResetDemoOpen(true)}
-          >
-            <RotateCcw className="h-4 w-4" /> Restore demo data
-          </Button>
-          <Button
-            type="button"
-            variant="destructive"
-            onClick={() => {
-              setClearConfirmText('')
-              setClearAllOpen(true)
-            }}
-          >
-            <ShieldAlert className="h-4 w-4" /> Clear all data
-          </Button>
-          <input
-            ref={fileRef}
-            type="file"
-            accept="application/json,.json"
-            className="hidden"
-            onChange={(event) => {
-              const file = event.target.files?.[0]
-              if (file) void handleFileSelected(file)
-              event.target.value = ''
-            }}
-          />
-        </div>
-      </section>
-
       {/* 6. About */}
       <section className="rounded-lg border border-border bg-card p-5 shadow-card sm:p-6">
         <div className="flex flex-wrap items-center gap-2">
@@ -492,73 +788,135 @@ export function SettingsPage() {
         </div>
         <p className="mt-2 text-body text-text-secondary">{APP_TAGLINE}</p>
         <p className="mt-0.5 text-meta">{APP_FULL_NAME}</p>
-        <p className="mt-3 text-meta">
-          Local-first personal productivity workspace. Your data stays in your browser unless you export a JSON backup.
-        </p>
       </section>
 
-      {/* Import confirmation */}
+      {/* Import Encrypted Backup Dialog */}
+      <Dialog
+        open={Boolean(importPreview)}
+        onOpenChange={(open) => {
+          if (!open) {
+            setImportPreview(null)
+            setImportRaw(null)
+            setImportPassphrase('')
+          }
+        }}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Import encrypted backup</DialogTitle>
+            <DialogDescription>
+              Restores into a new isolated workspace without overwriting your active workspace.
+            </DialogDescription>
+          </DialogHeader>
+          {importPreview ? (
+            <form onSubmit={handleConfirmImport} className="space-y-4">
+              <div className="rounded-md border border-border bg-surface-secondary/60 p-3 text-xs space-y-1">
+                <p>
+                  <strong>Workspace:</strong> {importPreview.workspaceName} ({importPreview.workspaceEmail})
+                </p>
+                <p>
+                  <strong>Records:</strong> {importPreview.recordCount}
+                </p>
+                <p>
+                  <strong>Exported:</strong> {new Date(importPreview.exportedAt).toLocaleString()}
+                </p>
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="import-passphrase">Original backup passphrase</Label>
+                <Input
+                  id="import-passphrase"
+                  type="password"
+                  value={importPassphrase}
+                  onChange={(e) => setImportPassphrase(e.target.value)}
+                  placeholder="Enter passphrase used to create this backup"
+                />
+              </div>
+              <DialogFooter>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    setImportPreview(null)
+                    setImportRaw(null)
+                  }}
+                >
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={importing || !importPassphrase}>
+                  {importing ? 'Decrypting & restoring...' : 'Restore into new workspace'}
+                </Button>
+              </DialogFooter>
+            </form>
+          ) : null}
+        </DialogContent>
+      </Dialog>
+
+      {/* Restore Snapshot Confirmation */}
       <ConfirmationDialog
-        open={Boolean(pendingImport)}
-        onOpenChange={(open) => !open && setPendingImport(null)}
-        title="Restore workspace from backup?"
+        open={Boolean(restoreSnapTarget)}
+        onOpenChange={(open) => !open && setRestoreSnapTarget(null)}
+        title="Restore from snapshot?"
         description={
-          pendingImport
-            ? `This will replace your current workspace with ${pendingImport.tasks.length} tasks, ${pendingImport.projects.length} projects, ${pendingImport.notes.length} notes, and ${pendingImport.clients.length} clients from the selected file.`
+          restoreSnapTarget
+            ? `This will restore ${restoreSnapTarget.recordCount} records from ${new Date(restoreSnapTarget.createdAt).toLocaleString()} into your active workspace.`
             : ''
         }
-        confirmLabel="Replace & restore"
+        confirmLabel="Restore snapshot"
         destructive
-        onConfirm={confirmImport}
+        onConfirm={() => void handleRestoreSnapshot()}
       />
 
-      {/* Restore demo confirmation */}
+      {/* Clear Legacy Plaintext Confirmation */}
       <ConfirmationDialog
-        open={resetDemoOpen}
-        onOpenChange={setResetDemoOpen}
-        title="Restore demo workspace data?"
-        description="This will overwrite all current tasks, projects, notes, clients, learning records, and journal entries with the built-in demo dataset."
-        confirmLabel="Restore demo data"
+        open={clearLegacyOpen}
+        onOpenChange={setClearLegacyOpen}
+        title="Remove legacy plaintext storage?"
+        description="Your data has been migrated to encrypted storage. This removes the old unencrypted localStorage keys and legacy database."
+        confirmLabel="Remove plaintext"
         destructive
         onConfirm={() => {
-          void (async () => {
-            await seedDatabase()
-            const snapshot = await loadWorkspaceSnapshot()
-            workspace.replaceWorkspace(snapshot)
-            toast.success('Restored demo workspace data')
-          })()
+          void clearLegacyPlaintextStorage().then(() => {
+            toast.success('Legacy plaintext storage removed')
+          })
         }}
       />
 
-      {/* Strong Clear All Data confirmation */}
-      <Dialog open={clearAllOpen} onOpenChange={setClearAllOpen}>
+      {/* Delete Workspace Strong Confirmation */}
+      <Dialog open={deleteWsOpen} onOpenChange={setDeleteWsOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Clear all workspace data?</DialogTitle>
+            <DialogTitle className="flex items-center gap-2 text-danger">
+              <ShieldAlert className="h-4 w-4" /> Delete active workspace?
+            </DialogTitle>
             <DialogDescription>
-              This permanently erases all {totalRecords} records stored in this browser. Export a JSON backup first if you want to keep your data. Type <strong>CLEAR</strong> below to confirm.
+              This permanently erases <strong>{activeWorkspace?.name}</strong>, all {totalRecords} encrypted records, and all local snapshots. Type <strong>DELETE</strong> to confirm.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-1.5">
-            <Label htmlFor="confirm-clear-input">Type CLEAR to confirm</Label>
+            <Label htmlFor="confirm-del-ws">Type DELETE to confirm</Label>
             <Input
-              id="confirm-clear-input"
-              value={clearConfirmText}
-              onChange={(event) => setClearConfirmText(event.target.value)}
-              placeholder="CLEAR"
+              id="confirm-del-ws"
+              value={deleteWsText}
+              onChange={(e) => setDeleteWsText(e.target.value)}
+              placeholder="DELETE"
             />
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setClearAllOpen(false)}>
+            <Button type="button" variant="outline" onClick={() => setDeleteWsOpen(false)}>
               Cancel
             </Button>
             <Button
               type="button"
               variant="destructive"
-              disabled={clearConfirmText.trim().toUpperCase() !== 'CLEAR'}
-              onClick={handleClearAll}
+              disabled={deleteWsText.trim().toUpperCase() !== 'DELETE'}
+              onClick={() => {
+                setDeleteWsOpen(false)
+                void deleteActiveWorkspace().then(() => {
+                  toast.success('Workspace deleted')
+                })
+              }}
             >
-              Permanently clear data
+              Permanently delete workspace
             </Button>
           </DialogFooter>
         </DialogContent>

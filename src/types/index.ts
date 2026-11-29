@@ -334,6 +334,22 @@ export type JournalEntry = {
 
 export type JournalDraft = Omit<JournalEntry, 'id' | 'createdAt' | 'updatedAt'>
 
+export type LearningResource = {
+  id: string
+  title: string
+  url: string
+  category: LearningCategory
+  courseId: string | null
+  notes: string
+  completed: boolean
+  createdAt: string
+}
+
+export type NotificationState = {
+  readIds: string[]
+  dismissedIds: string[]
+}
+
 export type WorkspaceSnapshot = {
   version: number
   exportedAt: string

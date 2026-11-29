@@ -12,7 +12,7 @@ import {
   SunMedium,
   Trash2,
 } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { ConfirmationDialog } from '@/components/common/ConfirmationDialog'
 import { EmptyState } from '@/components/common/EmptyState'
@@ -33,7 +33,6 @@ import { loadSettings } from '@/lib/settings'
 import { cn } from '@/lib/utils'
 import {
   PRIORITIES,
-  createId,
   formatShortDate,
   getProjectName,
   isSameDay,
@@ -43,9 +42,6 @@ import {
 import { useWorkspace } from '@/providers/WorkspaceProvider'
 import type { Priority, Task, TimeBlock } from '@/types'
 
-const DAILY_NOTES_KEY = 'myworkhub.myday.notes.v1'
-const TIME_BLOCKS_KEY = 'myworkhub.myday.blocks.v1'
-
 const blockStyles = {
   focus: 'border-brand-teal/35 bg-soft',
   meeting: 'border-brand-blue/35 bg-[color-mix(in_srgb,var(--brand-blue)_10%,transparent)]',
@@ -53,32 +49,24 @@ const blockStyles = {
   admin: 'border-border bg-surface-secondary',
 } as const
 
-function loadTimeBlocks(): Record<string, TimeBlock[]> {
-  try {
-    const raw = localStorage.getItem(TIME_BLOCKS_KEY)
-    return raw ? (JSON.parse(raw) as Record<string, TimeBlock[]>) : {}
-  } catch {
-    return {}
-  }
-}
-
-function loadDailyNotes(): Record<string, string> {
-  try {
-    const raw = localStorage.getItem(DAILY_NOTES_KEY)
-    return raw ? (JSON.parse(raw) as Record<string, string>) : {}
-  } catch {
-    return {}
-  }
-}
-
 export function MyDayPage() {
-  const { tasks, projects, addTask, updateTask, deleteTask, toggleTaskComplete } = useWorkspace()
+  const {
+    tasks,
+    projects,
+    dailyNotes: dailyNotesMap,
+    setDailyNote,
+    timeBlocks: timeBlocksMap,
+    addTimeBlock,
+    removeTimeBlock,
+    addTask,
+    updateTask,
+    deleteTask,
+    toggleTaskComplete,
+  } = useWorkspace()
   const today = todayISO()
 
   const [selectedDate, setSelectedDate] = useState(today)
   const [quickTitle, setQuickTitle] = useState('')
-  const [dailyNotesMap, setDailyNotesMap] = useState<Record<string, string>>(loadDailyNotes)
-  const [timeBlocksMap, setTimeBlocksMap] = useState<Record<string, TimeBlock[]>>(loadTimeBlocks)
   const [blockTitle, setBlockTitle] = useState('')
   const [blockStart, setBlockStart] = useState('09:00')
   const [blockEnd, setBlockEnd] = useState('10:00')
@@ -96,22 +84,6 @@ export function MyDayPage() {
     () => tasks.find((task) => task.id === selectedTaskId) ?? null,
     [tasks, selectedTaskId],
   )
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(DAILY_NOTES_KEY, JSON.stringify(dailyNotesMap))
-    } catch {
-      // Ignore storage quota errors
-    }
-  }, [dailyNotesMap])
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(TIME_BLOCKS_KEY, JSON.stringify(timeBlocksMap))
-    } catch {
-      // Ignore storage quota errors
-    }
-  }, [timeBlocksMap])
 
   const dayTasks = useMemo(() => {
     return tasks
@@ -198,28 +170,18 @@ export function MyDayPage() {
   const handleAddBlock = (event: React.FormEvent) => {
     event.preventDefault()
     if (!blockTitle.trim()) return
-    const next: TimeBlock = {
-      id: createId('blk'),
+    addTimeBlock(selectedDate, {
       title: blockTitle.trim(),
       start: blockStart,
       end: blockEnd,
       type: blockType,
-    }
-    setTimeBlocksMap((prev) => ({
-      ...prev,
-      [selectedDate]: [...(prev[selectedDate] ?? []), next].sort((a, b) =>
-        a.start.localeCompare(b.start),
-      ),
-    }))
+    })
     setBlockTitle('')
     toast.success('Time block added')
   }
 
   const handleRemoveBlock = (blockId: string) => {
-    setTimeBlocksMap((prev) => ({
-      ...prev,
-      [selectedDate]: (prev[selectedDate] ?? []).filter((b) => b.id !== blockId),
-    }))
+    removeTimeBlock(selectedDate, blockId)
   }
 
   return (
@@ -689,12 +651,7 @@ export function MyDayPage() {
             <Textarea
               id="myday-daily-notes"
               value={dailyNote}
-              onChange={(event) =>
-                setDailyNotesMap((prev) => ({
-                  ...prev,
-                  [selectedDate]: event.target.value,
-                }))
-              }
+              onChange={(event) => setDailyNote(selectedDate, event.target.value)}
               placeholder="Capture daily intention, blockers, or end-of-day reflection..."
               className="min-h-[160px]"
             />
