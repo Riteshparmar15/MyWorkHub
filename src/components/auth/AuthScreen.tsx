@@ -1,12 +1,28 @@
-import { Download, Eye, EyeOff, KeyRound, Lock, Plus, ShieldCheck } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
-import { Logo } from '@/components/common/Logo'
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
+import {
+  AlertCircle,
+  ArrowRight,
+  CheckCircle2,
+  DatabaseBackup,
+  Download,
+  Eye,
+  EyeOff,
+  HelpCircle,
+  KeyRound,
+  Loader2,
+  Lock,
+  Mail,
+  ShieldCheck,
+  User,
+} from 'lucide-react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { WelcomeHero } from '@/components/auth/WelcomeHero'
 import { ThemeToggle } from '@/components/common/ThemeToggle'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Select } from '@/components/ui/select'
-import { evaluatePassphrase } from '@/lib/crypto/passphrase-policy'
+import { evaluatePassphrase, MIN_PASSPHRASE_LENGTH } from '@/lib/crypto/passphrase-policy'
+import { CryptoUnavailableError } from '@/lib/crypto/web-crypto'
 import {
   buildPreMigrationExportJson,
   discoverLegacyInventory,
@@ -14,368 +30,777 @@ import {
   type LegacyInventory,
 } from '@/lib/migration/legacy-migration'
 import { cn } from '@/lib/utils'
-import { useAuth } from '@/providers/AuthProvider'
+import {
+  DuplicateWorkspaceEmailError,
+  useAuth,
+  WorkspaceNotFoundError,
+} from '@/providers/AuthProvider'
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+type AuthMode = 'signin' | 'signup'
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+function downloadJson(filename: string, content: string) {
+  const blob = new Blob([content], { type: 'application/json' })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = filename
+  a.click()
+  URL.revokeObjectURL(url)
+}
 
 export function AuthScreen() {
   const {
     workspaces,
     selectedWorkspaceId,
-    selectWorkspace,
     createWorkspace,
-    unlockWorkspace,
+    unlockWorkspaceByEmail,
   } = useAuth()
+  const shouldReduceMotion = useReducedMotion()
 
-  const [mode, setMode] = useState<'unlock' | 'create'>(() =>
-    workspaces.length === 0 ? 'create' : 'unlock',
-  )
+  const defaultMode: AuthMode = workspaces.length > 0 ? 'signin' : 'signup'
+  const [mode, setMode] = useState<AuthMode>(defaultMode)
+  const [hasUserToggledMode, setHasUserToggledMode] = useState(false)
 
-  // Unlock state
-  const [unlockPassphrase, setUnlockPassphrase] = useState('')
-  const [showUnlockPass, setShowUnlockPass] = useState(false)
-  const [unlockError, setUnlockError] = useState('')
-  const [unlockBusy, setUnlockBusy] = useState(false)
+  // Sign In state
+  const [signInEmail, setSignInEmail] = useState('')
+  const [signInPassphrase, setSignInPassphrase] = useState('')
+  const [showSignInPass, setShowSignInPass] = useState(false)
+  const [showRecoveryInfo, setShowRecoveryInfo] = useState(false)
 
-  // Create state
-  const [name, setName] = useState('')
-  const [email, setEmail] = useState('')
-  const [passphrase, setPassphrase] = useState('')
+  // Sign Up state
+  const [fullName, setFullName] = useState('')
+  const [signUpEmail, setSignUpEmail] = useState('')
+  const [signUpPassphrase, setSignUpPassphrase] = useState('')
   const [confirmPassphrase, setConfirmPassphrase] = useState('')
-  const [showCreatePass, setShowCreatePass] = useState(false)
-  const [createError, setCreateError] = useState('')
-  const [createBusy, setCreateBusy] = useState(false)
+  const [showSignUpPass, setShowSignUpPass] = useState(false)
+  const [showConfirmPass, setShowConfirmPass] = useState(false)
+
+  // Legacy migration state
   const [legacyInventory, setLegacyInventory] = useState<LegacyInventory | null>(null)
   const [migrateLegacy, setMigrateLegacy] = useState(true)
 
+  // Feedback & submission state
+  const [error, setError] = useState<string | null>(null)
+  const [submitting, setSubmitting] = useState(false)
+  const [statusMessage, setStatusMessage] = useState<string | null>(null)
+
+  const selectedWorkspace = useMemo(
+    () => workspaces.find((w) => w.id === selectedWorkspaceId) ?? workspaces[0] ?? null,
+    [workspaces, selectedWorkspaceId],
+  )
+
   useEffect(() => {
-    let cancelled = false
-    void (async () => {
-      const status = await getLegacyMigrationStatus()
-      if (cancelled || status?.status === 'completed') return
-      const inv = await discoverLegacyInventory()
-      if (!cancelled && inv.totalRecords > 0) {
-        setLegacyInventory(inv)
+    if (!hasUserToggledMode) {
+      setMode(workspaces.length > 0 ? 'signin' : 'signup')
+    }
+  }, [workspaces.length, hasUserToggledMode])
+
+  useEffect(() => {
+    if (selectedWorkspace && !signInEmail) {
+      setSignInEmail(selectedWorkspace.email)
+    }
+  }, [selectedWorkspace, signInEmail])
+
+  useEffect(() => {
+    let active = true
+    ;(async () => {
+      try {
+        const status = await getLegacyMigrationStatus()
+        if (status?.status === 'completed') {
+          if (active) setLegacyInventory(null)
+          return
+        }
+        const inv = await discoverLegacyInventory()
+        if (active) {
+          setLegacyInventory(inv.totalRecords > 0 ? inv : null)
+        }
+      } catch {
+        // Ignore discovery failure on unsupported contexts
       }
     })()
     return () => {
-      cancelled = true
+      active = false
     }
   }, [])
 
-  const downloadPreMigrationExport = () => {
-    if (!legacyInventory) return
-    const blob = new Blob([buildPreMigrationExportJson(legacyInventory)], {
-      type: 'application/json',
-    })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `myworkhub-pre-migration-${new Date().toISOString().slice(0, 10)}.json`
-    a.click()
-    URL.revokeObjectURL(url)
+  const strength = useMemo(() => evaluatePassphrase(signUpPassphrase), [signUpPassphrase])
+
+  const switchMode = (next: AuthMode, prefillEmail?: string) => {
+    setHasUserToggledMode(true)
+    setMode(next)
+    setError(null)
+    setStatusMessage(null)
+    setShowRecoveryInfo(false)
+    if (prefillEmail && next === 'signin') {
+      setSignInEmail(prefillEmail)
+    }
   }
 
-  const strength = useMemo(() => evaluatePassphrase(passphrase), [passphrase])
-  const effectiveMode = workspaces.length === 0 ? 'create' : mode
+  const handleSignIn = async (e: FormEvent) => {
+    e.preventDefault()
+    setError(null)
 
-  const handleUnlock = async (event: React.FormEvent) => {
-    event.preventDefault()
-    setUnlockError('')
-    const targetId = selectedWorkspaceId ?? workspaces[0]?.id
-    if (!targetId) {
-      setUnlockError('Select a workspace to unlock.')
+    const trimmedEmail = signInEmail.trim().toLowerCase()
+    if (!trimmedEmail || !EMAIL_PATTERN.test(trimmedEmail)) {
+      setError('Enter a valid email address.')
       return
     }
-    if (!unlockPassphrase) {
-      setUnlockError('Enter your private passphrase.')
+    if (!signInPassphrase) {
+      setError('Enter your private passphrase to unlock this workspace.')
       return
     }
 
-    setUnlockBusy(true)
+    setSubmitting(true)
+    setStatusMessage('Deriving workspace key...')
     try {
-      const ok = await unlockWorkspace(targetId, unlockPassphrase)
+      const ok = await unlockWorkspaceByEmail(trimmedEmail, signInPassphrase)
       if (!ok) {
-        setUnlockError('Incorrect passphrase. Decryption verification failed.')
-      } else {
-        setUnlockPassphrase('')
+        setError('Incorrect passphrase. Could not verify workspace key.')
+        setStatusMessage(null)
+        return
       }
-    } catch {
-      setUnlockError('Could not unlock workspace in this browser.')
+      setStatusMessage('Workspace unlocked')
+    } catch (err) {
+      setStatusMessage(null)
+      if (err instanceof WorkspaceNotFoundError) {
+        setError('No local workspace found for this email address.')
+      } else if (err instanceof CryptoUnavailableError) {
+        setError('Web Crypto API is unavailable in this browser context. Use HTTPS or localhost.')
+      } else {
+        setError('Unable to unlock workspace. Please check your credentials and local storage.')
+      }
     } finally {
-      setUnlockBusy(false)
+      setSubmitting(false)
     }
   }
 
-  const handleCreate = async (event: React.FormEvent) => {
-    event.preventDefault()
-    setCreateError('')
-    if (!name.trim()) {
-      setCreateError('Full name is required.')
+  const handleSignUp = async (e: FormEvent) => {
+    e.preventDefault()
+    setError(null)
+
+    const trimmedName = fullName.trim()
+    const trimmedEmail = signUpEmail.trim().toLowerCase()
+
+    if (!trimmedName) {
+      setError('Full name is required.')
       return
     }
-    if (!EMAIL_RE.test(email.trim())) {
-      setCreateError('Enter a valid email address.')
+    if (!EMAIL_PATTERN.test(trimmedEmail)) {
+      setError('Enter a valid email address.')
       return
     }
     if (!strength.valid) {
-      setCreateError('Passphrase does not meet the minimum security policy.')
+      setError(
+        strength.hints[0] ??
+          `Passphrase must be at least ${MIN_PASSPHRASE_LENGTH} characters.`,
+      )
       return
     }
-    if (passphrase !== confirmPassphrase) {
-      setCreateError('Passphrases do not match.')
+    if (signUpPassphrase !== confirmPassphrase) {
+      setError('Passphrases do not match.')
       return
     }
 
-    setCreateBusy(true)
+    setSubmitting(true)
+    setStatusMessage('Initializing encrypted workspace...')
     try {
-      await createWorkspace({ name, email, passphrase, migrateLegacy: Boolean(legacyInventory && migrateLegacy) })
-      setPassphrase('')
-      setConfirmPassphrase('')
-    } catch {
-      setCreateError('Could not initialize encrypted workspace. Ensure Web Crypto is available.')
+      await createWorkspace({
+        name: trimmedName,
+        email: trimmedEmail,
+        passphrase: signUpPassphrase,
+        migrateLegacy: Boolean(legacyInventory && migrateLegacy),
+      })
+      setStatusMessage('Workspace created')
+    } catch (err) {
+      setStatusMessage(null)
+      if (err instanceof DuplicateWorkspaceEmailError) {
+        setError(
+          'A local workspace with this email already exists. Sign in instead or use another email.',
+        )
+      } else if (err instanceof CryptoUnavailableError) {
+        setError('Web Crypto API is unavailable in this browser context. Use HTTPS or localhost.')
+      } else {
+        setError('Could not initialize encrypted local workspace. Please try again.')
+      }
     } finally {
-      setCreateBusy(false)
+      setSubmitting(false)
     }
   }
 
+  const strengthBarColors = [
+    'bg-[#B85E58]',
+    'bg-[#BD914B]',
+    'bg-[#426B9A]',
+    'bg-[#4E8668]',
+  ]
+
+  const panelVariants = {
+    initial: { opacity: 0, y: shouldReduceMotion ? 0 : 6 },
+    animate: {
+      opacity: 1,
+      y: 0,
+      transition: { duration: shouldReduceMotion ? 0 : 0.16, ease: [0.22, 1, 0.36, 1] as const },
+    },
+    exit: {
+      opacity: 0,
+      y: shouldReduceMotion ? 0 : -6,
+      transition: { duration: shouldReduceMotion ? 0 : 0.12, ease: [0.22, 1, 0.36, 1] as const },
+    },
+  }
+
   return (
-    <div className="flex min-h-screen flex-col bg-background text-foreground">
-      <header className="flex h-14 items-center justify-between border-b border-border px-4 sm:px-6">
-        <Logo />
+    <div className="relative min-h-screen overflow-hidden bg-background text-foreground">
+      {/* Soft Layered Background */}
+      <div className="pointer-events-none fixed inset-0 overflow-hidden" aria-hidden="true">
+        <motion.div
+          animate={
+            shouldReduceMotion
+              ? undefined
+              : {
+                  x: [0, 18, 0],
+                  y: [0, -12, 0],
+                }
+          }
+          transition={
+            shouldReduceMotion
+              ? undefined
+              : { duration: 18, repeat: Infinity, ease: 'easeInOut' }
+          }
+          className="absolute -left-32 -top-32 h-[420px] w-[420px] rounded-full bg-[#426B9A]/12 blur-3xl dark:bg-[#426B9A]/18"
+        />
+        <motion.div
+          animate={
+            shouldReduceMotion
+              ? undefined
+              : {
+                  x: [0, -16, 0],
+                  y: [0, 14, 0],
+                }
+          }
+          transition={
+            shouldReduceMotion
+              ? undefined
+              : { duration: 22, repeat: Infinity, ease: 'easeInOut' }
+          }
+          className="absolute -bottom-36 -right-28 h-[400px] w-[400px] rounded-full bg-[#D8795B]/10 blur-3xl dark:bg-[#D8795B]/12"
+        />
+        <div
+          className="absolute inset-0 opacity-[0.025] dark:opacity-[0.04]"
+          style={{
+            backgroundImage:
+              'radial-gradient(circle at 1px 1px, currentColor 1px, transparent 0)',
+            backgroundSize: '24px 24px',
+          }}
+        />
+      </div>
+
+      {/* Top Utility Bar */}
+      <header className="relative z-10 mx-auto flex w-full max-w-6xl items-center justify-between px-4 pt-4 sm:px-6 sm:pt-6">
+        <div className="text-xs font-medium text-muted-foreground">
+          {workspaces.length > 0
+            ? `${workspaces.length} local ${workspaces.length === 1 ? 'workspace' : 'workspaces'} on this browser`
+            : 'Offline-ready encrypted workspace'}
+        </div>
         <ThemeToggle />
       </header>
 
-      <main className="flex flex-1 items-center justify-center px-4 py-8">
-        <div className="w-full max-w-md space-y-5 rounded-lg border border-border bg-card p-6 shadow-card sm:p-7">
-          <div className="space-y-1.5">
-            <div className="inline-flex items-center gap-1.5 rounded-md bg-soft px-2 py-1 text-[11px] font-medium text-foreground">
-              <ShieldCheck className="h-3.5 w-3.5 text-brand-blue" />
-              Encrypted local-first workspace
-            </div>
-            <h1 className="text-page-title text-foreground">
-              {effectiveMode === 'unlock' ? 'Unlock workspace' : 'Create local workspace'}
-            </h1>
-            <p className="text-meta">
-              {effectiveMode === 'unlock'
-                ? 'Your records are encrypted at rest with AES-256-GCM. Enter your passphrase to decrypt.'
-                : 'Set up a local profile and private passphrase. No data leaves this browser.'}
-            </p>
-          </div>
+      {/* Main Two-Part Welcome Layout */}
+      <main className="relative z-10 mx-auto flex min-h-[calc(100vh-4.5rem)] w-full max-w-6xl items-center px-4 py-8 sm:px-6 lg:py-10">
+        <div className="grid w-full items-center gap-10 lg:grid-cols-[1.08fr_0.92fr] lg:gap-12">
+          {/* Left Section — Brand Experience */}
+          <WelcomeHero />
 
-          {effectiveMode === 'unlock' ? (
-            <form onSubmit={handleUnlock} className="space-y-4">
-              <div className="space-y-1.5">
-                <Label htmlFor="auth-workspace-select">Workspace profile</Label>
-                <Select
-                  id="auth-workspace-select"
-                  value={selectedWorkspaceId ?? workspaces[0]?.id ?? ''}
-                  onChange={(e) => {
-                    selectWorkspace(e.target.value)
-                    setUnlockError('')
-                  }}
-                >
-                  {workspaces.map((ws) => (
-                    <option key={ws.id} value={ws.id}>
-                      {ws.name} ({ws.email})
-                    </option>
-                  ))}
-                </Select>
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="auth-unlock-passphrase">Private passphrase</Label>
-                <div className="relative">
-                  <Input
-                    id="auth-unlock-passphrase"
-                    type={showUnlockPass ? 'text' : 'password'}
-                    value={unlockPassphrase}
-                    onChange={(e) => {
-                      setUnlockPassphrase(e.target.value)
-                      if (unlockError) setUnlockError('')
-                    }}
-                    placeholder="Enter your workspace passphrase"
-                    className="pr-10"
-                    autoFocus
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowUnlockPass((v) => !v)}
-                    aria-label={showUnlockPass ? 'Hide passphrase' : 'Show passphrase'}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:text-foreground"
-                  >
-                    {showUnlockPass ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                  </button>
-                </div>
-              </div>
-
-              {unlockError ? (
-                <p className="rounded-md border border-danger/30 bg-danger/10 px-3 py-2 text-xs text-danger" role="alert">
-                  {unlockError}
-                </p>
-              ) : null}
-
-              <Button type="submit" className="w-full" disabled={unlockBusy}>
-                <Lock className="h-4 w-4" />
-                {unlockBusy ? 'Deriving key & verifying...' : 'Unlock workspace'}
-              </Button>
-
-              <div className="rounded-md border border-border bg-surface-secondary/70 p-3 text-[11px] leading-relaxed text-text-secondary">
-                <strong>Recovery notice:</strong> Passphrases are never stored and cannot be reset. If you forget your passphrase, existing encrypted data cannot be recovered.
-              </div>
-
-              <div className="border-t border-border pt-3 text-center">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => {
-                    setUnlockError('')
-                    setMode('create')
-                  }}
-                >
-                  <Plus className="h-4 w-4" /> Create another workspace
-                </Button>
-              </div>
-            </form>
-          ) : (
-            <form onSubmit={handleCreate} className="space-y-4">
-              <div className="space-y-1.5">
-                <Label htmlFor="auth-name">Full name</Label>
-                <Input
-                  id="auth-name"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="Ritesh Parmar"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="auth-email">Email address (local identifier)</Label>
-                <Input
-                  id="auth-email"
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="you@example.com"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <Label htmlFor="auth-create-passphrase">Private passphrase</Label>
-                  <span className="text-[11px] font-medium text-text-secondary">
-                    {strength.label}
-                  </span>
-                </div>
-                <div className="relative">
-                  <Input
-                    id="auth-create-passphrase"
-                    type={showCreatePass ? 'text' : 'password'}
-                    value={passphrase}
-                    onChange={(e) => setPassphrase(e.target.value)}
-                    placeholder="At least 10 characters"
-                    className="pr-10"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowCreatePass((v) => !v)}
-                    aria-label={showCreatePass ? 'Hide passphrase' : 'Show passphrase'}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:text-foreground"
-                  >
-                    {showCreatePass ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                  </button>
-                </div>
-                <div className="grid grid-cols-4 gap-1 pt-1" aria-hidden="true">
-                  {[1, 2, 3, 4].map((step) => (
-                    <span
-                      key={step}
-                      className={cn(
-                        'h-1.5 rounded-full transition-ui',
-                        strength.score >= step
-                          ? strength.score >= 3
-                            ? 'bg-success'
-                            : 'bg-warning'
-                          : 'bg-muted',
-                      )}
-                    />
-                  ))}
-                </div>
-                {strength.hints.length > 0 && passphrase.length > 0 ? (
-                  <p className="text-[11px] text-text-secondary">{strength.hints[0]}</p>
-                ) : null}
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="auth-confirm-passphrase">Confirm passphrase</Label>
-                <Input
-                  id="auth-confirm-passphrase"
-                  type={showCreatePass ? 'text' : 'password'}
-                  value={confirmPassphrase}
-                  onChange={(e) => setConfirmPassphrase(e.target.value)}
-                  placeholder="Re-enter your passphrase"
-                />
-              </div>
-
-              {legacyInventory ? (
-                <div className="space-y-2.5 rounded-md border border-brand-blue/30 bg-soft/60 p-3 text-xs">
-                  <p className="font-semibold text-foreground">
-                    Existing local records found ({legacyInventory.totalRecords} items)
-                  </p>
-                  <p className="text-text-secondary">
-                    {legacyInventory.counts.task} tasks · {legacyInventory.counts.project} projects ·{' '}
-                    {legacyInventory.counts.note} notes · {legacyInventory.counts.client} clients
-                  </p>
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <label className="flex items-center gap-2 font-medium text-foreground">
-                      <input
-                        type="checkbox"
-                        checked={migrateLegacy}
-                        onChange={(e) => setMigrateLegacy(e.target.checked)}
-                        className="h-4 w-4 rounded border-border accent-[var(--brand-teal)]"
-                      />
-                      Encrypt &amp; migrate into this workspace
-                    </label>
-                    <Button
+          {/* Right Section — Authentication Panel */}
+          <motion.section
+            aria-label="Workspace authentication"
+            initial={{ opacity: 0, y: shouldReduceMotion ? 0 : 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{
+              duration: shouldReduceMotion ? 0 : 0.2,
+              delay: shouldReduceMotion ? 0 : 0.06,
+              ease: [0.22, 1, 0.36, 1],
+            }}
+            className="w-full"
+          >
+            <div className="mx-auto w-full max-w-md rounded-2xl border border-border bg-card p-6 shadow-[0_12px_36px_-12px_rgba(24,42,58,0.12)] dark:shadow-[0_12px_36px_-12px_rgba(0,0,0,0.45)] sm:p-7">
+              {/* Mode Switcher */}
+              <div
+                role="tablist"
+                aria-label="Authentication mode"
+                className="mb-6 grid grid-cols-2 rounded-lg bg-muted/70 p-1"
+              >
+                {(['signin', 'signup'] as const).map((tab) => {
+                  const active = mode === tab
+                  return (
+                    <button
+                      key={tab}
                       type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={downloadPreMigrationExport}
+                      role="tab"
+                      aria-selected={active}
+                      onClick={() => switchMode(tab)}
+                      className={cn(
+                        'relative rounded-md px-3 py-2 text-xs font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                        active
+                          ? 'text-foreground'
+                          : 'text-muted-foreground hover:text-foreground',
+                      )}
                     >
-                      <Download className="h-3.5 w-3.5" /> Export first
-                    </Button>
-                  </div>
-                </div>
-              ) : null}
+                      {active && (
+                        <motion.span
+                          layoutId="auth-mode-pill"
+                          transition={{
+                            duration: shouldReduceMotion ? 0 : 0.16,
+                            ease: [0.22, 1, 0.36, 1],
+                          }}
+                          className="absolute inset-0 rounded-md bg-card shadow-xs"
+                        />
+                      )}
+                      <span className="relative z-10">
+                        {tab === 'signin' ? 'Sign In' : 'Sign Up'}
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
 
-              {createError ? (
-                <p className="rounded-md border border-danger/30 bg-danger/10 px-3 py-2 text-xs text-danger" role="alert">
-                  {createError}
-                </p>
-              ) : null}
-
-              <Button type="submit" className="w-full" disabled={createBusy}>
-                <KeyRound className="h-4 w-4" />
-                {createBusy ? 'Encrypting workspace...' : 'Create encrypted workspace'}
-              </Button>
-
-              {workspaces.length > 0 ? (
-                <div className="border-t border-border pt-3 text-center">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => {
-                      setCreateError('')
-                      setMode('unlock')
-                    }}
+              {/* Error Banner */}
+              <AnimatePresence initial={false}>
+                {error && (
+                  <motion.div
+                    initial={{ opacity: 0, height: 0 }}
+                    animate={{ opacity: 1, height: 'auto' }}
+                    exit={{ opacity: 0, height: 0 }}
+                    transition={{ duration: shouldReduceMotion ? 0 : 0.15 }}
+                    className="mb-4 overflow-hidden"
                   >
-                    Back to unlock existing workspace
-                  </Button>
-                </div>
-              ) : null}
-            </form>
-          )}
+                    <div
+                      role="alert"
+                      className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-xs text-destructive"
+                    >
+                      <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                      <div className="space-y-1">
+                        <p>{error}</p>
+                        {mode === 'signup' &&
+                          error.includes('already exists') &&
+                          signUpEmail.trim() && (
+                            <button
+                              type="button"
+                              onClick={() => switchMode('signin', signUpEmail.trim())}
+                              className="font-semibold underline underline-offset-2 hover:opacity-80"
+                            >
+                              Switch to Sign In with {signUpEmail.trim().toLowerCase()}
+                            </button>
+                          )}
+                      </div>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+
+              {/* Forms */}
+              <AnimatePresence mode="wait" initial={false}>
+                {mode === 'signin' ? (
+                  <motion.form
+                    key="signin-form"
+                    variants={panelVariants}
+                    initial="initial"
+                    animate="animate"
+                    exit="exit"
+                    onSubmit={handleSignIn}
+                    noValidate
+                    className="space-y-4"
+                  >
+                    <div className="space-y-1">
+                      <h2 className="text-lg font-semibold tracking-tight text-foreground">
+                        Welcome back
+                      </h2>
+                      <p className="text-xs text-muted-foreground">
+                        Enter your local profile email and private passphrase to decrypt your
+                        workspace.
+                      </p>
+                    </div>
+
+                    {/* Quick Workspace Selector Pills if multiple local workspaces exist */}
+                    {workspaces.length > 1 && (
+                      <div className="space-y-1.5">
+                        <span className="text-[11px] font-medium text-muted-foreground">
+                          Saved local profiles
+                        </span>
+                        <div className="flex flex-wrap gap-1.5">
+                          {workspaces.map((ws) => {
+                            const isSelected =
+                              signInEmail.trim().toLowerCase() === ws.email.toLowerCase()
+                            return (
+                              <button
+                                key={ws.id}
+                                type="button"
+                                onClick={() => {
+                                  setSignInEmail(ws.email)
+                                  setError(null)
+                                }}
+                                className={cn(
+                                  'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors duration-150',
+                                  isSelected
+                                    ? 'border-[#426B9A] bg-[#426B9A]/10 text-[#426B9A] dark:text-[#8FB4DC]'
+                                    : 'border-border bg-background text-muted-foreground hover:text-foreground',
+                                )}
+                              >
+                                <span className="h-1.5 w-1.5 rounded-full bg-current" />
+                                {ws.name}
+                              </button>
+                            )
+                          })}
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="space-y-1.5">
+                      <Label htmlFor="signin-email">Email address</Label>
+                      <div className="relative">
+                        <Mail
+                          className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+                          aria-hidden="true"
+                        />
+                        <Input
+                          id="signin-email"
+                          type="email"
+                          autoComplete="email"
+                          placeholder="alex@example.com"
+                          value={signInEmail}
+                          onChange={(e) => setSignInEmail(e.target.value)}
+                          className="pl-9 transition-shadow duration-150"
+                          required
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between">
+                        <Label htmlFor="signin-passphrase">Passphrase</Label>
+                        <button
+                          type="button"
+                          onClick={() => setShowRecoveryInfo((v) => !v)}
+                          className="inline-flex items-center gap-1 text-[11px] font-medium text-[#426B9A] transition-colors hover:underline dark:text-[#8FB4DC]"
+                        >
+                          <HelpCircle className="h-3 w-3" aria-hidden="true" />
+                          Forgot passphrase?
+                        </button>
+                      </div>
+                      <div className="relative">
+                        <KeyRound
+                          className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+                          aria-hidden="true"
+                        />
+                        <Input
+                          id="signin-passphrase"
+                          type={showSignInPass ? 'text' : 'password'}
+                          autoComplete="current-password"
+                          placeholder="Enter your private passphrase"
+                          value={signInPassphrase}
+                          onChange={(e) => setSignInPassphrase(e.target.value)}
+                          className="pl-9 pr-10 transition-shadow duration-150"
+                          required
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowSignInPass((v) => !v)}
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-1 text-muted-foreground transition-colors hover:text-foreground"
+                          aria-label={showSignInPass ? 'Hide passphrase' : 'Show passphrase'}
+                        >
+                          {showSignInPass ? (
+                            <EyeOff className="h-4 w-4" />
+                          ) : (
+                            <Eye className="h-4 w-4" />
+                          )}
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Local Recovery Limitations Disclosure */}
+                    <AnimatePresence initial={false}>
+                      {showRecoveryInfo && (
+                        <motion.div
+                          initial={{ opacity: 0, height: 0 }}
+                          animate={{ opacity: 1, height: 'auto' }}
+                          exit={{ opacity: 0, height: 0 }}
+                          transition={{ duration: shouldReduceMotion ? 0 : 0.15 }}
+                          className="overflow-hidden"
+                        >
+                          <div className="rounded-lg border border-border bg-muted/50 p-3 text-xs leading-relaxed text-muted-foreground">
+                            <p className="font-semibold text-foreground">
+                              Local-first zero-knowledge recovery
+                            </p>
+                            <p className="mt-1">
+                              MyWorkHub has no server and never stores your passphrase or encryption
+                              key. Passphrases cannot be reset via email. If you have an encrypted
+                              backup file (`.mwhbackup`), you can restore it after creating a new
+                              workspace.
+                            </p>
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+
+                    <Button
+                      type="submit"
+                      disabled={submitting}
+                      className="w-full bg-[#182A3A] text-[#F4F1E9] transition-transform duration-150 hover:bg-[#243B50] active:scale-[0.99] dark:bg-[#426B9A] dark:text-white dark:hover:bg-[#385C85]"
+                    >
+                      {submitting ? (
+                        <>
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                          {statusMessage ?? 'Unlocking...'}
+                        </>
+                      ) : (
+                        <>
+                          <Lock className="h-4 w-4" />
+                          Sign In
+                          <ArrowRight className="ml-auto h-4 w-4 opacity-70" />
+                        </>
+                      )}
+                    </Button>
+
+                    <p className="pt-1 text-center text-xs text-muted-foreground">
+                      New to this browser?{' '}
+                      <button
+                        type="button"
+                        onClick={() => switchMode('signup')}
+                        className="font-semibold text-[#D8795B] hover:underline"
+                      >
+                        Create a workspace
+                      </button>
+                    </p>
+                  </motion.form>
+                ) : (
+                  <motion.form
+                    key="signup-form"
+                    variants={panelVariants}
+                    initial="initial"
+                    animate="animate"
+                    exit="exit"
+                    onSubmit={handleSignUp}
+                    noValidate
+                    className="space-y-3.5"
+                  >
+                    <div className="space-y-1">
+                      <h2 className="text-lg font-semibold tracking-tight text-foreground">
+                        Create your workspace
+                      </h2>
+                      <p className="text-xs text-muted-foreground">
+                        Your passphrase derives an AES-256-GCM key locally and is never stored.
+                      </p>
+                    </div>
+
+                    {/* Legacy Migration Banner */}
+                    {legacyInventory && (
+                      <div className="rounded-lg border border-[#426B9A]/30 bg-[#426B9A]/5 p-3">
+                        <div className="flex items-start gap-2.5">
+                          <DatabaseBackup className="mt-0.5 h-4 w-4 shrink-0 text-[#426B9A]" />
+                          <div className="min-w-0 flex-1 space-y-1.5">
+                            <p className="text-xs font-semibold text-foreground">
+                              Existing data detected ({legacyInventory.totalRecords} records)
+                            </p>
+                            <label className="flex items-center gap-2 text-[11px] text-muted-foreground">
+                              <input
+                                type="checkbox"
+                                checked={migrateLegacy}
+                                onChange={(e) => setMigrateLegacy(e.target.checked)}
+                                className="rounded border-border"
+                              />
+                              Encrypt &amp; import into this new workspace
+                            </label>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              className="h-7 px-2 text-[11px]"
+                              onClick={() =>
+                                downloadJson(
+                                  `myworkhub-pre-migration-${new Date().toISOString().slice(0, 10)}.json`,
+                                  buildPreMigrationExportJson(legacyInventory),
+                                )
+                              }
+                            >
+                              <Download className="h-3 w-3" />
+                              Pre-Migration Backup
+                            </Button>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <div className="space-y-1.5">
+                        <Label htmlFor="signup-name">Full name</Label>
+                        <div className="relative">
+                          <User
+                            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+                            aria-hidden="true"
+                          />
+                          <Input
+                            id="signup-name"
+                            type="text"
+                            autoComplete="name"
+                            placeholder="Alex Morgan"
+                            value={fullName}
+                            onChange={(e) => setFullName(e.target.value)}
+                            className="pl-9"
+                            required
+                          />
+                        </div>
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <Label htmlFor="signup-email">Email address</Label>
+                        <div className="relative">
+                          <Mail
+                            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+                            aria-hidden="true"
+                          />
+                          <Input
+                            id="signup-email"
+                            type="email"
+                            autoComplete="email"
+                            placeholder="alex@example.com"
+                            value={signUpEmail}
+                            onChange={(e) => setSignUpEmail(e.target.value)}
+                            className="pl-9"
+                            required
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <Label htmlFor="signup-passphrase">Create passphrase</Label>
+                      <div className="relative">
+                        <KeyRound
+                          className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+                          aria-hidden="true"
+                        />
+                        <Input
+                          id="signup-passphrase"
+                          type={showSignUpPass ? 'text' : 'password'}
+                          autoComplete="new-password"
+                          placeholder={`Minimum ${MIN_PASSPHRASE_LENGTH} characters`}
+                          value={signUpPassphrase}
+                          onChange={(e) => setSignUpPassphrase(e.target.value)}
+                          className="pl-9 pr-10"
+                          required
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowSignUpPass((v) => !v)}
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-1 text-muted-foreground transition-colors hover:text-foreground"
+                          aria-label={showSignUpPass ? 'Hide passphrase' : 'Show passphrase'}
+                        >
+                          {showSignUpPass ? (
+                            <EyeOff className="h-4 w-4" />
+                          ) : (
+                            <Eye className="h-4 w-4" />
+                          )}
+                        </button>
+                      </div>
+
+                      {/* Passphrase Strength Meter */}
+                      <div className="space-y-1 pt-0.5">
+                        <div className="grid grid-cols-4 gap-1.5">
+                          {[1, 2, 3, 4].map((level) => (
+                            <div
+                              key={level}
+                              className={cn(
+                                'h-1.5 rounded-full transition-colors duration-150',
+                                signUpPassphrase && strength.score >= level
+                                  ? strengthBarColors[Math.max(0, strength.score - 1)]
+                                  : 'bg-muted',
+                              )}
+                            />
+                          ))}
+                        </div>
+                        <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+                          <span>
+                            Strength:{' '}
+                            <strong className="font-medium text-foreground">
+                              {signUpPassphrase ? strength.label : 'Not set'}
+                            </strong>
+                          </span>
+                          {strength.valid && (
+                            <span className="inline-flex items-center gap-1 text-[#4E8668]">
+                              <CheckCircle2 className="h-3 w-3" />
+                              Policy met
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <Label htmlFor="signup-confirm">Confirm passphrase</Label>
+                      <div className="relative">
+                        <KeyRound
+                          className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+                          aria-hidden="true"
+                        />
+                        <Input
+                          id="signup-confirm"
+                          type={showConfirmPass ? 'text' : 'password'}
+                          autoComplete="new-password"
+                          placeholder="Re-enter your passphrase"
+                          value={confirmPassphrase}
+                          onChange={(e) => setConfirmPassphrase(e.target.value)}
+                          className="pl-9 pr-10"
+                          required
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowConfirmPass((v) => !v)}
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-1 text-muted-foreground transition-colors hover:text-foreground"
+                          aria-label={showConfirmPass ? 'Hide confirmation' : 'Show confirmation'}
+                        >
+                          {showConfirmPass ? (
+                            <EyeOff className="h-4 w-4" />
+                          ) : (
+                            <Eye className="h-4 w-4" />
+                          )}
+                        </button>
+                      </div>
+                    </div>
+
+                    <Button
+                      type="submit"
+                      disabled={submitting}
+                      className="w-full bg-[#D8795B] text-white transition-transform duration-150 hover:bg-[#C6684B] active:scale-[0.99]"
+                    >
+                      {submitting ? (
+                        <>
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                          {statusMessage ?? 'Creating workspace...'}
+                        </>
+                      ) : (
+                        <>
+                          <ShieldCheck className="h-4 w-4" />
+                          Create My Workspace
+                        </>
+                      )}
+                    </Button>
+
+                    <p className="pt-1 text-center text-xs text-muted-foreground">
+                      Already have an account?{' '}
+                      <button
+                        type="button"
+                        onClick={() => switchMode('signin')}
+                        className="font-semibold text-[#426B9A] hover:underline dark:text-[#8FB4DC]"
+                      >
+                        Sign in.
+                      </button>
+                    </p>
+                  </motion.form>
+                )}
+              </AnimatePresence>
+            </div>
+          </motion.section>
         </div>
       </main>
     </div>

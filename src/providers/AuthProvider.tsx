@@ -33,6 +33,20 @@ const LAST_WORKSPACE_PREF = 'last_workspace_id'
 export const DEFAULT_AUTO_LOCK_MINUTES = 15
 export const DEFAULT_BACKUP_RETENTION = 7
 
+export class DuplicateWorkspaceEmailError extends Error {
+  constructor(email: string) {
+    super(`A local workspace for ${email} already exists. Sign in instead.`)
+    this.name = 'DuplicateWorkspaceEmailError'
+  }
+}
+
+export class WorkspaceNotFoundError extends Error {
+  constructor(email: string) {
+    super(`No local workspace found for ${email}.`)
+    this.name = 'WorkspaceNotFoundError'
+  }
+}
+
 type CreateWorkspaceInput = {
   name: string
   email: string
@@ -49,8 +63,10 @@ type AuthContextValue = {
   cipher: CipherAdapter | null
   isUnlocked: boolean
   selectWorkspace: (workspaceId: string) => void
+  findWorkspaceByEmail: (email: string) => WorkspaceMetadata | undefined
   createWorkspace: (input: CreateWorkspaceInput) => Promise<WorkspaceMetadata>
   unlockWorkspace: (workspaceId: string, passphrase: string) => Promise<boolean>
+  unlockWorkspaceByEmail: (email: string, passphrase: string) => Promise<boolean>
   lockWorkspace: () => void
   switchWorkspace: (workspaceId?: string) => void
   updateWorkspaceMetadata: (patch: Partial<WorkspaceMetadata>) => Promise<void>
@@ -122,6 +138,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const createWorkspace = useCallback(
     async ({ name, email, passphrase, migrateLegacy = false }: CreateWorkspaceInput) => {
+      const normalizedEmail = email.trim().toLowerCase()
+      const existingWorkspaces = await workspaceStore.listWorkspaces()
+      if (existingWorkspaces.some((w) => w.email.toLowerCase() === normalizedEmail)) {
+        throw new DuplicateWorkspaceEmailError(normalizedEmail)
+      }
+
       const id = generateWorkspaceId()
       const kdf = createKdfParameters()
       const key = await deriveWorkspaceKey(passphrase, kdf)
@@ -131,7 +153,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const metadata: WorkspaceMetadata = {
         id,
         name: name.trim(),
-        email: email.trim().toLowerCase(),
+        email: normalizedEmail,
         kdf,
         cryptoVersion: CURRENT_CRYPTO_VERSION,
         verificationRecord,
@@ -208,6 +230,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return true
     },
     [refreshWorkspaces],
+  )
+
+  const findWorkspaceByEmail = useCallback(
+    (email: string): WorkspaceMetadata | undefined => {
+      const normalized = email.trim().toLowerCase()
+      return workspaces.find((w) => w.email.toLowerCase() === normalized)
+    },
+    [workspaces],
+  )
+
+  const unlockWorkspaceByEmail = useCallback(
+    async (email: string, passphrase: string): Promise<boolean> => {
+      const normalized = email.trim().toLowerCase()
+      const allWorkspaces = await workspaceStore.listWorkspaces()
+      const match = allWorkspaces.find((w) => w.email.toLowerCase() === normalized)
+      if (!match) {
+        throw new WorkspaceNotFoundError(normalized)
+      }
+      return unlockWorkspace(match.id, passphrase)
+    },
+    [unlockWorkspace],
   )
 
   const updateWorkspaceMetadata = useCallback(
@@ -300,8 +343,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       cipher,
       isUnlocked: Boolean(activeKey && activeWorkspace),
       selectWorkspace,
+      findWorkspaceByEmail,
       createWorkspace,
       unlockWorkspace,
+      unlockWorkspaceByEmail,
       lockWorkspace,
       switchWorkspace,
       updateWorkspaceMetadata,
@@ -317,8 +362,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       activeKey,
       cipher,
       selectWorkspace,
+      findWorkspaceByEmail,
       createWorkspace,
       unlockWorkspace,
+      unlockWorkspaceByEmail,
       lockWorkspace,
       switchWorkspace,
       updateWorkspaceMetadata,
