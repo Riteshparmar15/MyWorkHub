@@ -1,41 +1,39 @@
-import { useState } from 'react'
 import { motion } from 'framer-motion'
-import { CheckCircle2, Circle } from 'lucide-react'
+import { CheckCircle2, Circle, Plus, SunMedium } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { toast } from 'sonner'
+import { EmptyState } from '@/components/common/EmptyState'
 import { PriorityBadge } from '@/components/common/PriorityBadge'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
-import type { FocusItem } from '@/types'
+import { formatShortDate, getProjectName } from '@/lib/workspace-utils'
+import type { Project, Task } from '@/types'
 
 type TodayFocusProps = {
-  items: FocusItem[]
+  tasks: Task[]
+  projects: Project[]
+  onToggleComplete: (taskId: string) => void
+  onOpenTask: (task: Task) => void
+  onCreateTask: () => void
 }
 
-export function TodayFocus({ items: initialItems }: TodayFocusProps) {
-  const [items, setItems] = useState(initialItems)
-  const completedCount = items.filter((item) => item.completed).length
-
-  const toggle = (id: string) => {
-    setItems((prev) => {
-      const next = prev.map((item) =>
-        item.id === id ? { ...item, completed: !item.completed } : item,
-      )
-      const target = next.find((item) => item.id === id)
-      if (target?.completed) {
-        toast.success('Focus item completed', { description: target.title })
-      }
-      return next
-    })
-  }
+export function TodayFocus({
+  tasks,
+  projects,
+  onToggleComplete,
+  onOpenTask,
+  onCreateTask,
+}: TodayFocusProps) {
+  const completedCount = tasks.filter((task) => task.status === 'completed').length
 
   return (
     <section className="rounded-lg border border-border bg-card p-4 shadow-card sm:p-5">
       <div className="mb-3 flex items-center justify-between gap-3">
         <div>
-          <h2 className="text-[15px] font-medium text-foreground">Today&apos;s focus</h2>
-          <p className="mt-0.5 text-[12px] text-muted-foreground">
-            {completedCount} of {items.length} cleared
+          <h2 className="text-section-title text-foreground">Today&apos;s focus</h2>
+          <p className="mt-0.5 text-meta">
+            {tasks.length === 0
+              ? 'No tasks scheduled for today'
+              : `${completedCount} of ${tasks.length} completed`}
           </p>
         </div>
         <Button asChild variant="soft" size="sm">
@@ -43,52 +41,73 @@ export function TodayFocus({ items: initialItems }: TodayFocusProps) {
         </Button>
       </div>
 
-      <ul className="divide-y divide-border">
-        {items.map((item) => (
-          <li key={item.id}>
-            <button
-              type="button"
-              onClick={() => toggle(item.id)}
-              className={cn(
-                'flex w-full items-start gap-3 px-1 py-3 text-left transition-ui hover:bg-hover/60',
-                item.completed && 'opacity-60',
-              )}
-            >
-              <span className="mt-0.5 shrink-0 text-muted-foreground">
-                {item.completed ? (
-                  <motion.span
-                    key="done"
-                    initial={{ scale: 0.7 }}
-                    animate={{ scale: 1 }}
-                    transition={{ duration: 0.16 }}
-                    className="inline-flex"
-                  >
-                    <CheckCircle2 className="h-4 w-4 text-brand-teal" />
-                  </motion.span>
-                ) : (
-                  <Circle className="h-4 w-4" />
-                )}
-              </span>
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <p
-                    className={cn(
-                      'text-[13px] font-medium text-foreground',
-                      item.completed && 'line-through decoration-muted-foreground/70',
-                    )}
-                  >
-                    {item.title}
+      {tasks.length === 0 ? (
+        <EmptyState
+          icon={SunMedium}
+          title="Clear schedule today"
+          description="Add a task to My Day or set a due date for today to focus on it here."
+          className="py-8"
+          action={
+            <Button size="sm" onClick={onCreateTask}>
+              <Plus className="h-4 w-4" /> Add task
+            </Button>
+          }
+        />
+      ) : (
+        <ul className="divide-y divide-border">
+          {tasks.slice(0, 6).map((task) => {
+            const completed = task.status === 'completed'
+            return (
+              <li key={task.id} className="flex items-start gap-3 py-2.5 first:pt-1 last:pb-1">
+                <button
+                  type="button"
+                  onClick={() => onToggleComplete(task.id)}
+                  className="mt-0.5 shrink-0 rounded-full text-muted-foreground transition-ui hover:text-brand-teal"
+                  aria-label={completed ? `Mark "${task.title}" incomplete` : `Mark "${task.title}" complete`}
+                >
+                  {completed ? (
+                    <motion.span
+                      key="done"
+                      initial={{ scale: 0.75 }}
+                      animate={{ scale: 1 }}
+                      transition={{ duration: 0.16 }}
+                      className="inline-flex"
+                    >
+                      <CheckCircle2 className="h-4 w-4 text-brand-teal" />
+                    </motion.span>
+                  ) : (
+                    <Circle className="h-4 w-4" />
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onOpenTask(task)}
+                  className={cn(
+                    'min-w-0 flex-1 text-left transition-ui hover:opacity-80',
+                    completed && 'opacity-60',
+                  )}
+                >
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span
+                      className={cn(
+                        'truncate text-[13px] font-medium text-foreground',
+                        completed && 'line-through decoration-muted-foreground/70',
+                      )}
+                    >
+                      {task.title}
+                    </span>
+                    <PriorityBadge priority={task.priority} />
+                  </div>
+                  <p className="mt-0.5 text-meta">
+                    {getProjectName(projects, task.projectId)}
+                    {task.dueDate ? ` · Due ${formatShortDate(task.dueDate)}` : ''}
                   </p>
-                  <PriorityBadge priority={item.priority} />
-                </div>
-                <p className="mt-1 text-[12px] text-muted-foreground">
-                  {item.project} · {item.dueLabel}
-                </p>
-              </div>
-            </button>
-          </li>
-        ))}
-      </ul>
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      )}
     </section>
   )
 }

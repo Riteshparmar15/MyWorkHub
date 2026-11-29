@@ -1,5 +1,6 @@
 import { Check, Plus, Target } from 'lucide-react'
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { ConfirmationDialog } from '@/components/common/ConfirmationDialog'
 import { EmptyState } from '@/components/common/EmptyState'
@@ -93,6 +94,16 @@ export function GoalsHabitsPage() {
   }, [])
 
   useCreateQueryFlag(openGoalCreate)
+
+  const [searchParams, setSearchParams] = useSearchParams()
+  useEffect(() => {
+    if (searchParams.get('create') === 'habit') {
+      setHabitOpen(true)
+      const next = new URLSearchParams(searchParams)
+      next.delete('create')
+      setSearchParams(next, { replace: true })
+    }
+  }, [searchParams, setSearchParams])
 
   return (
     <div className="mx-auto w-full max-w-7xl space-y-5 sm:space-y-6">

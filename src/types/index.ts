@@ -55,13 +55,17 @@ export type Project = {
   updatedAt: string
 }
 
+export type InboxItemType = 'task' | 'idea' | 'note' | 'reminder' | 'thought'
+
 export type InboxItem = {
   id: string
   content: string
   createdAt: string
+  itemType?: InboxItemType
   priority: Priority | null
   category: TaskCategory | null
   projectId: string | null
+  dueDate?: string | null
   archived: boolean
 }
 
@@ -177,6 +181,7 @@ export type Note = {
   category: NoteCategory
   tags: string[]
   pinned: boolean
+  projectId?: string | null
   createdAt: string
   updatedAt: string
 }
@@ -187,6 +192,7 @@ export type NoteDraft = {
   category: NoteCategory
   tags: string[]
   pinned: boolean
+  projectId?: string | null
 }
 
 export type CalendarEventType = 'task' | 'project' | 'event'
@@ -242,9 +248,12 @@ export type LearningStatus = 'not_started' | 'in_progress' | 'completed' | 'paus
 export type Course = {
   id: string
   title: string
+  provider?: string
   category: LearningCategory
   status: LearningStatus
   progress: number
+  totalLessons?: number
+  completedLessons?: number
   startDate: string | null
   targetDate: string | null
   notes: string
@@ -316,6 +325,8 @@ export type JournalEntry = {
   timeSpentMinutes: number
   achievements: string
   challenges: string
+  lessonsLearned?: string
+  tomorrowPriorities?: string
   notes: string
   createdAt: string
   updatedAt: string

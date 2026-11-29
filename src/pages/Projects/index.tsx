@@ -1,4 +1,14 @@
-import { FolderKanban, LayoutGrid, List, Plus } from 'lucide-react'
+import {
+  Archive,
+  ArchiveRestore,
+  Briefcase,
+  FolderKanban,
+  LayoutGrid,
+  List,
+  MoreHorizontal,
+  Plus,
+  Trash2,
+} from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -11,22 +21,33 @@ import { ProgressBar } from '@/components/common/ProgressBar'
 import { StatusBadge } from '@/components/common/StatusBadge'
 import { ProjectCard } from '@/components/projects/ProjectCard'
 import { ProjectFormDialog } from '@/components/projects/ProjectFormDialog'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { Select } from '@/components/ui/select'
-import { WORKSPACE_DEMO_LABEL } from '@/data/workspace'
 import { useCreateQueryFlag } from '@/hooks/useCreateQueryFlag'
-import { formatShortDate, PROJECT_STATUSES, statusLabel, TASK_CATEGORIES } from '@/lib/workspace-utils'
+import {
+  PROJECT_STATUSES,
+  TASK_CATEGORIES,
+  formatShortDate,
+  getTaskProgress,
+  statusLabel,
+} from '@/lib/workspace-utils'
 import { useWorkspace } from '@/providers/WorkspaceProvider'
 import type { Project, ProjectStatus } from '@/types'
 
 type ViewMode = 'grid' | 'list'
 
 export function ProjectsPage() {
-  const { projects, tasks, addProject, updateProject, deleteProject } = useWorkspace()
+  const { projects, tasks, clients, addProject, updateProject, deleteProject } = useWorkspace()
   const [view, setView] = useState<ViewMode>('grid')
   const [search, setSearch] = useState('')
-  const [statusFilter, setStatusFilter] = useState<ProjectStatus | 'all'>('all')
+  const [statusFilter, setStatusFilter] = useState<ProjectStatus | 'all' | 'active_all'>('active_all')
   const [categoryFilter, setCategoryFilter] = useState('all')
   const [formOpen, setFormOpen] = useState(false)
   const [editingProject, setEditingProject] = useState<Project | null>(null)
@@ -42,7 +63,14 @@ export function ProjectsPage() {
   const filtered = useMemo(() => {
     const query = search.trim().toLowerCase()
     return projects.filter((project) => {
-      if (statusFilter !== 'all' && project.status !== statusFilter) return false
+      if (statusFilter === 'active_all' && project.status === 'archived') return false
+      if (
+        statusFilter !== 'all' &&
+        statusFilter !== 'active_all' &&
+        project.status !== statusFilter
+      ) {
+        return false
+      }
       if (categoryFilter !== 'all' && project.category !== categoryFilter) return false
       if (!query) return true
       return (
@@ -52,58 +80,82 @@ export function ProjectsPage() {
     })
   }, [projects, search, statusFilter, categoryFilter])
 
-  const taskCountFor = (projectId: string) =>
-    tasks.filter((task) => task.projectId === projectId && task.status !== 'archived').length
+  const getProjectStats = (projectId: string) => {
+    const linked = tasks.filter(
+      (task) => task.projectId === projectId && task.status !== 'archived',
+    )
+    const client = clients.find((c) => c.projectIds.includes(projectId))
+    return {
+      taskCount: linked.length,
+      progress: getTaskProgress(linked),
+      clientName: client ? client.businessName || client.name : null,
+    }
+  }
+
+  const handleArchiveToggle = (project: Project) => {
+    if (project.status === 'archived') {
+      updateProject(project.id, { status: 'active' })
+      toast.success('Project restored')
+    } else {
+      updateProject(project.id, { status: 'archived' })
+      toast.message('Project archived')
+    }
+  }
 
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-5 sm:space-y-6">
+    <div className="mx-auto w-full max-w-[1440px] space-y-4 sm:space-y-5">
       <PageHeader
         title="Projects"
-        description="Track initiatives, deadlines, and progress across every workstream."
-        badge={WORKSPACE_DEMO_LABEL}
+        description="Track initiatives, linked tasks, clients, and deadlines across every workstream."
+        badge={`${filtered.length} shown`}
         actions={
-          <>
-            <div className="flex rounded-xl border border-border bg-card p-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex rounded-md border border-border bg-card p-0.5">
               <Button
+                type="button"
                 variant={view === 'grid' ? 'soft' : 'ghost'}
                 size="sm"
                 onClick={() => setView('grid')}
               >
-                <LayoutGrid /> Grid
+                <LayoutGrid className="h-4 w-4" /> Grid
               </Button>
               <Button
+                type="button"
                 variant={view === 'list' ? 'soft' : 'ghost'}
                 size="sm"
                 onClick={() => setView('list')}
               >
-                <List /> List
+                <List className="h-4 w-4" /> List
               </Button>
             </div>
-            <Button onClick={openCreate}>
-              <Plus /> New project
+            <Button type="button" variant="mint" size="sm" onClick={openCreate}>
+              <Plus className="h-4 w-4" /> New project
             </Button>
-          </>
+          </div>
         }
       />
 
       <FilterBar search={search} onSearchChange={setSearch} placeholder="Search projects...">
         <Select
           value={statusFilter}
-          onChange={(event) => setStatusFilter(event.target.value as ProjectStatus | 'all')}
-          className="w-auto min-w-36"
+          onChange={(event) =>
+            setStatusFilter(event.target.value as ProjectStatus | 'all' | 'active_all')
+          }
+          className="h-9 w-auto min-w-[140px]"
           aria-label="Filter by status"
         >
+          <option value="active_all">Active (no archive)</option>
           <option value="all">All statuses</option>
           {PROJECT_STATUSES.map((status) => (
             <option key={status} value={status}>
-              {status.replace('_', ' ')}
+              {statusLabel(status)}
             </option>
           ))}
         </Select>
         <Select
           value={categoryFilter}
           onChange={(event) => setCategoryFilter(event.target.value)}
-          className="w-auto min-w-36"
+          className="h-9 w-auto min-w-[135px]"
           aria-label="Filter by category"
         >
           <option value="all">All categories</option>
@@ -113,7 +165,6 @@ export function ProjectsPage() {
             </option>
           ))}
         </Select>
-        <Badge variant="outline">{filtered.length} shown</Badge>
       </FilterBar>
 
       {filtered.length === 0 ? (
@@ -122,65 +173,133 @@ export function ProjectsPage() {
           title="No projects found"
           description="Create a project to group related tasks and deadlines."
           action={
-            <Button
-              onClick={() => {
-                setEditingProject(null)
-                setFormOpen(true)
-              }}
-            >
-              <Plus /> Create project
+            <Button onClick={openCreate}>
+              <Plus className="h-4 w-4" /> Create project
             </Button>
           }
         />
       ) : view === 'grid' ? (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {filtered.map((project) => (
-            <ProjectCard
-              key={project.id}
-              project={project}
-              taskCount={taskCountFor(project.id)}
-              onEdit={(item) => {
-                setEditingProject(item)
-                setFormOpen(true)
-              }}
-              onDelete={setDeletingProject}
-            />
-          ))}
+          {filtered.map((project) => {
+            const stats = getProjectStats(project.id)
+            return (
+              <ProjectCard
+                key={project.id}
+                project={project}
+                progress={stats.progress}
+                taskCount={stats.taskCount}
+                clientName={stats.clientName}
+                onEdit={(item) => {
+                  setEditingProject(item)
+                  setFormOpen(true)
+                }}
+                onArchive={handleArchiveToggle}
+                onDelete={setDeletingProject}
+              />
+            )
+          })}
         </div>
       ) : (
         <div className="overflow-hidden rounded-lg border border-border bg-card shadow-card">
-          <div className="hidden grid-cols-[1.4fr_0.7fr_0.7fr_0.8fr_0.7fr] gap-3 border-b border-border bg-muted/40 px-4 py-3 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground md:grid">
+          <div className="hidden grid-cols-[minmax(0,1.5fr)_110px_95px_140px_110px_36px] items-center gap-3 border-b border-border bg-surface-secondary px-4 py-2.5 text-label md:grid">
             <span>Project</span>
             <span>Status</span>
             <span>Priority</span>
             <span>Progress</span>
             <span>Deadline</span>
+            <span className="sr-only">Actions</span>
           </div>
           <ul className="divide-y divide-border">
-            {filtered.map((project) => (
-              <li
-                key={project.id}
-                className="grid gap-3 px-4 py-4 md:grid-cols-[1.4fr_0.7fr_0.7fr_0.8fr_0.7fr] md:items-center"
-              >
-                <div>
-                  <Link
-                    to={`/projects/${project.id}`}
-                    className="font-medium text-foreground hover:text-primary"
-                  >
-                    {project.name}
-                  </Link>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    {project.category} · {taskCountFor(project.id)} tasks
-                  </p>
-                </div>
-                <StatusBadge label={statusLabel(project.status)} tone="mint" />
-                <PriorityBadge priority={project.priority} />
-                <ProgressBar value={project.progress} />
-                <span className="text-sm text-muted-foreground">
-                  {formatShortDate(project.deadline)}
-                </span>
-              </li>
-            ))}
+            {filtered.map((project) => {
+              const stats = getProjectStats(project.id)
+              return (
+                <li
+                  key={project.id}
+                  className="grid grid-cols-[minmax(0,1fr)_36px] items-center gap-3 px-4 py-3.5 transition-ui hover:bg-hover/40 md:grid-cols-[minmax(0,1.5fr)_110px_95px_140px_110px_36px]"
+                >
+                  <div className="min-w-0">
+                    <Link
+                      to={`/projects/${project.id}`}
+                      className="block truncate text-[13px] font-semibold text-foreground hover:text-brand-blue"
+                    >
+                      {project.name}
+                    </Link>
+                    {project.description ? (
+                      <p className="mt-0.5 truncate text-meta">{project.description}</p>
+                    ) : null}
+                    <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-text-secondary">
+                      <span>{project.category}</span>
+                      <span>·</span>
+                      <span>
+                        {stats.taskCount} {stats.taskCount === 1 ? 'task' : 'tasks'}
+                      </span>
+                      {stats.clientName ? (
+                        <>
+                          <span>·</span>
+                          <span className="inline-flex items-center gap-1 text-foreground">
+                            <Briefcase className="h-3 w-3 text-brand-blue" />
+                            {stats.clientName}
+                          </span>
+                        </>
+                      ) : null}
+                    </div>
+                  </div>
+                  <div className="hidden md:block">
+                    <StatusBadge
+                      label={statusLabel(project.status)}
+                      tone={project.status === 'active' ? 'mint' : 'default'}
+                    />
+                  </div>
+                  <div className="hidden md:block">
+                    <PriorityBadge priority={project.priority} />
+                  </div>
+                  <div className="hidden md:block">
+                    <ProgressBar value={stats.progress} showLabel />
+                  </div>
+                  <span className="hidden text-meta md:block">
+                    {formatShortDate(project.deadline)}
+                  </span>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="ghost" size="icon-sm" aria-label={`Actions for ${project.name}`}>
+                        <MoreHorizontal className="h-4 w-4" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem asChild>
+                        <Link to={`/projects/${project.id}`}>Open workspace</Link>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        onClick={() => {
+                          setEditingProject(project)
+                          setFormOpen(true)
+                        }}
+                      >
+                        Edit
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => handleArchiveToggle(project)}>
+                        {project.status === 'archived' ? (
+                          <>
+                            <ArchiveRestore className="text-muted-foreground" /> Restore
+                          </>
+                        ) : (
+                          <>
+                            <Archive className="text-muted-foreground" /> Archive
+                          </>
+                        )}
+                      </DropdownMenuItem>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem
+                        className="text-destructive focus:text-destructive"
+                        onClick={() => setDeletingProject(project)}
+                      >
+                        <Trash2 /> Delete
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </li>
+              )
+            })}
           </ul>
         </div>
       )}

@@ -1,7 +1,15 @@
-import type { CalendarEvent, Priority, Project, Task } from '@/types'
-import { todayISO } from '@/lib/workspace-utils'
+import type { CalendarEvent, Priority, Project, Task, TaskCategory } from '@/types'
 
-export type CalendarView = 'month' | 'week' | 'day'
+export type CalendarView = 'month' | 'week' | 'day' | 'agenda'
+
+export type EnrichedCalendarEvent = CalendarEvent & {
+  projectId?: string | null
+  category?: TaskCategory | null
+}
+
+export function localTodayKey() {
+  return toDateKey(new Date())
+}
 
 export function toDateKey(date: Date) {
   const year = date.getFullYear()
@@ -92,8 +100,8 @@ export function buildCalendarEvents(
   tasks: Task[],
   projects: Project[],
   standalone: CalendarEvent[] = [],
-): CalendarEvent[] {
-  const taskEvents: CalendarEvent[] = tasks
+): EnrichedCalendarEvent[] {
+  const taskEvents: EnrichedCalendarEvent[] = tasks
     .filter((task) => task.dueDate && task.status !== 'archived')
     .map((task) => ({
       id: `cal_task_${task.id}`,
@@ -103,9 +111,11 @@ export function buildCalendarEvents(
       priority: task.priority,
       description: task.description,
       sourceId: task.id,
+      projectId: task.projectId,
+      category: task.category,
     }))
 
-  const projectEvents: CalendarEvent[] = projects
+  const projectEvents: EnrichedCalendarEvent[] = projects
     .filter((project) => project.deadline && project.status !== 'archived')
     .map((project) => ({
       id: `cal_proj_${project.id}`,
@@ -115,6 +125,8 @@ export function buildCalendarEvents(
       priority: project.priority,
       description: project.description,
       sourceId: project.id,
+      projectId: project.id,
+      category: project.category,
     }))
 
   return [...standalone, ...taskEvents, ...projectEvents].sort((a, b) =>
@@ -122,11 +134,15 @@ export function buildCalendarEvents(
   )
 }
 
-export function eventsForDate(events: CalendarEvent[], dateKey: string) {
+export function eventsForDate(events: EnrichedCalendarEvent[], dateKey: string) {
   return events.filter((event) => event.date === dateKey)
 }
 
-export function upcomingEvents(events: CalendarEvent[], from = todayISO(), limit = 8) {
+export function upcomingEvents(
+  events: EnrichedCalendarEvent[],
+  from = localTodayKey(),
+  limit = 8,
+) {
   return events.filter((event) => event.date >= from).slice(0, limit)
 }
 

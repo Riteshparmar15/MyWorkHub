@@ -1,5 +1,7 @@
-import { Suspense, type ReactNode } from 'react'
+import { MotionConfig } from 'framer-motion'
+import { Suspense, useEffect, useState, type ReactNode } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { loadSettings } from '@/lib/settings'
 import { RouteFallback } from '@/components/common/RouteFallback'
 import { AppLayout } from '@/components/layout/AppLayout'
 import { AppToaster } from '@/components/layout/AppToaster'
@@ -27,32 +29,42 @@ function LazyPage({ children }: { children: ReactNode }) {
 }
 
 export default function App() {
+  const [reducedMotion, setReducedMotion] = useState(() => loadSettings().reducedMotion)
+
+  useEffect(() => {
+    const refresh = () => setReducedMotion(loadSettings().reducedMotion)
+    window.addEventListener('myworkhub:settings-updated', refresh)
+    return () => window.removeEventListener('myworkhub:settings-updated', refresh)
+  }, [])
+
   return (
-    <ThemeProvider>
-      <WorkspaceProvider>
-        <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, '') || undefined}>
-          <Routes>
-            <Route element={<AppLayout />}>
-              <Route index element={<LazyPage><DashboardPage /></LazyPage>} />
-              <Route path="my-day" element={<LazyPage><MyDayPage /></LazyPage>} />
-              <Route path="inbox" element={<LazyPage><InboxPage /></LazyPage>} />
-              <Route path="tasks" element={<LazyPage><TasksPage /></LazyPage>} />
-              <Route path="projects" element={<LazyPage><ProjectsPage /></LazyPage>} />
-              <Route path="projects/:projectId" element={<LazyPage><ProjectDetailPage /></LazyPage>} />
-              <Route path="calendar" element={<LazyPage><CalendarPage /></LazyPage>} />
-              <Route path="notes" element={<LazyPage><NotesPage /></LazyPage>} />
-              <Route path="business" element={<LazyPage><BusinessClientsPage /></LazyPage>} />
-              <Route path="learning" element={<LazyPage><LearningPage /></LazyPage>} />
-              <Route path="goals" element={<LazyPage><GoalsHabitsPage /></LazyPage>} />
-              <Route path="journal" element={<LazyPage><WorkJournalPage /></LazyPage>} />
-              <Route path="analytics" element={<LazyPage><AnalyticsPage /></LazyPage>} />
-              <Route path="settings" element={<LazyPage><SettingsPage /></LazyPage>} />
-              <Route path="*" element={<Navigate to="/" replace />} />
-            </Route>
-          </Routes>
-        </BrowserRouter>
-        <AppToaster />
-      </WorkspaceProvider>
-    </ThemeProvider>
+    <MotionConfig reducedMotion={reducedMotion ? 'always' : 'user'}>
+      <ThemeProvider>
+        <WorkspaceProvider>
+          <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, '') || undefined}>
+            <Routes>
+              <Route element={<AppLayout />}>
+                <Route index element={<LazyPage><DashboardPage /></LazyPage>} />
+                <Route path="my-day" element={<LazyPage><MyDayPage /></LazyPage>} />
+                <Route path="inbox" element={<LazyPage><InboxPage /></LazyPage>} />
+                <Route path="tasks" element={<LazyPage><TasksPage /></LazyPage>} />
+                <Route path="projects" element={<LazyPage><ProjectsPage /></LazyPage>} />
+                <Route path="projects/:projectId" element={<LazyPage><ProjectDetailPage /></LazyPage>} />
+                <Route path="calendar" element={<LazyPage><CalendarPage /></LazyPage>} />
+                <Route path="notes" element={<LazyPage><NotesPage /></LazyPage>} />
+                <Route path="business" element={<LazyPage><BusinessClientsPage /></LazyPage>} />
+                <Route path="learning" element={<LazyPage><LearningPage /></LazyPage>} />
+                <Route path="goals" element={<LazyPage><GoalsHabitsPage /></LazyPage>} />
+                <Route path="journal" element={<LazyPage><WorkJournalPage /></LazyPage>} />
+                <Route path="analytics" element={<LazyPage><AnalyticsPage /></LazyPage>} />
+                <Route path="settings" element={<LazyPage><SettingsPage /></LazyPage>} />
+                <Route path="*" element={<Navigate to="/" replace />} />
+              </Route>
+            </Routes>
+          </BrowserRouter>
+          <AppToaster />
+        </WorkspaceProvider>
+      </ThemeProvider>
+    </MotionConfig>
   )
 }

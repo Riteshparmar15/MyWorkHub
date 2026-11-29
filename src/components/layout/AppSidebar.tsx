@@ -100,7 +100,11 @@ export function AppSidebar({ variant = 'desktop', onNavigate }: AppSidebarProps)
     const refresh = () => setProfile(loadSettings())
     refresh()
     window.addEventListener('focus', refresh)
-    return () => window.removeEventListener('focus', refresh)
+    window.addEventListener('myworkhub:settings-updated', refresh)
+    return () => {
+      window.removeEventListener('focus', refresh)
+      window.removeEventListener('myworkhub:settings-updated', refresh)
+    }
   }, [])
 
   return (
@@ -113,7 +117,7 @@ export function AppSidebar({ variant = 'desktop', onNavigate }: AppSidebarProps)
     >
       <div
         className={cn(
-          'flex h-12 shrink-0 items-center gap-2 border-b border-sidebar-border px-3',
+          'flex h-14 shrink-0 items-center gap-2 border-b border-sidebar-border px-3',
           isCollapsed && 'justify-center px-2',
         )}
       >
@@ -126,14 +130,14 @@ export function AppSidebar({ variant = 'desktop', onNavigate }: AppSidebarProps)
             onClick={toggleCollapsed}
             aria-label="Collapse sidebar"
           >
-            <PanelLeftClose className="h-3.5 w-3.5" />
+            <PanelLeftClose className="h-4 w-4" />
           </Button>
         ) : null}
         {variant === 'desktop' && isCollapsed ? (
           <Button
             variant="ghost"
             size="icon-sm"
-            className="absolute -right-3 top-2.5 z-10 h-6 w-6 rounded-md border border-border bg-card text-muted-foreground shadow-card"
+            className="absolute -right-3.5 top-3.5 z-10 h-7 w-7 rounded-md border border-border bg-card text-muted-foreground shadow-card"
             onClick={toggleCollapsed}
             aria-label="Expand sidebar"
           >

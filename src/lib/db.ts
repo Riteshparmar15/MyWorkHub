@@ -123,7 +123,8 @@ export async function seedDatabase() {
 export async function loadWorkspaceSnapshot(): Promise<WorkspaceSnapshot> {
   const seeded = await hasSeeded()
   if (!seeded) {
-    await seedDatabase()
+    await db.meta.put({ key: 'seeded', value: 'true' })
+    await db.meta.put({ key: 'schemaVersion', value: String(DB_VERSION) })
   }
 
   const [

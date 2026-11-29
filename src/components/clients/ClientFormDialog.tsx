@@ -117,10 +117,20 @@ export function ClientFormDialog({
             <div className="space-y-2">
               <Label htmlFor="client-name">Contact name</Label>
               <Input id="client-name" {...form.register('name')} />
+              {form.formState.errors.name ? (
+                <p className="text-xs text-danger" role="alert">
+                  {form.formState.errors.name.message}
+                </p>
+              ) : null}
             </div>
             <div className="space-y-2">
               <Label htmlFor="client-business">Business</Label>
               <Input id="client-business" {...form.register('businessName')} />
+              {form.formState.errors.businessName ? (
+                <p className="text-xs text-danger" role="alert">
+                  {form.formState.errors.businessName.message}
+                </p>
+              ) : null}
             </div>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
@@ -151,6 +161,11 @@ export function ClientFormDialog({
             <div className="space-y-2">
               <Label htmlFor="client-source">Lead source</Label>
               <Input id="client-source" {...form.register('leadSource')} />
+              {form.formState.errors.leadSource ? (
+                <p className="text-xs text-danger" role="alert">
+                  {form.formState.errors.leadSource.message}
+                </p>
+              ) : null}
             </div>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">

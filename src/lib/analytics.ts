@@ -1,65 +1,162 @@
-import { clientStatusLabel, todayISO } from '@/lib/workspace-utils'
+import { addDays, localTodayKey, parseDateKey, toDateKey } from '@/lib/calendar-utils'
+import { clientStatusLabel, getTaskProgress } from '@/lib/workspace-utils'
 import type {
   Client,
   Course,
-  Goal,
   Habit,
-  JournalEntry,
   Project,
+  StudySession,
   Task,
 } from '@/types'
 
-export function buildAnalytics(input: {
-  tasks: Task[]
-  projects: Project[]
-  clients: Client[]
-  courses: Course[]
-  goals: Goal[]
-  habits: Habit[]
-  journalEntries: JournalEntry[]
-}) {
-  const { tasks, projects, clients, courses, goals, habits, journalEntries } = input
-  const activeTasks = tasks.filter((task) => task.status !== 'archived')
-  const completedTasks = activeTasks.filter((task) => task.status === 'completed')
-  const pendingTasks = activeTasks.filter((task) => task.status !== 'completed')
+export type AnalyticsRangePreset = '7d' | '30d' | '90d' | 'custom'
 
-  const categoryMap = new Map<string, number>()
-  for (const task of completedTasks) {
-    categoryMap.set(task.category, (categoryMap.get(task.category) ?? 0) + 1)
+export type AnalyticsRange = {
+  preset: AnalyticsRangePreset
+  startDate: string // YYYY-MM-DD
+  endDate: string // YYYY-MM-DD
+}
+
+export function resolveAnalyticsRange(
+  preset: AnalyticsRangePreset,
+  customStart?: string,
+  customEnd?: string,
+): AnalyticsRange {
+  const endDate = localTodayKey()
+  if (preset === 'custom' && customStart && customEnd) {
+    return customStart <= customEnd
+      ? { preset, startDate: customStart, endDate: customEnd }
+      : { preset, startDate: customEnd, endDate: customStart }
   }
-  const categoryProductivity = Array.from(categoryMap.entries()).map(([name, value]) => ({
-    name,
-    value,
+  const days = preset === '7d' ? 6 : preset === '30d' ? 29 : 89
+  const startDate = toDateKey(addDays(parseDateKey(endDate), -days))
+  return { preset, startDate, endDate }
+}
+
+function inDateRange(dateStr: string | null | undefined, range: AnalyticsRange) {
+  if (!dateStr) return false
+  const key = dateStr.slice(0, 10)
+  return key >= range.startDate && key <= range.endDate
+}
+
+function buildDateBuckets(range: AnalyticsRange): string[] {
+  const start = parseDateKey(range.startDate)
+  const end = parseDateKey(range.endDate)
+  const keys: string[] = []
+  const maxDays = 92
+  let cursor = new Date(start)
+  while (cursor <= end && keys.length < maxDays) {
+    keys.push(toDateKey(cursor))
+    cursor = addDays(cursor, 1)
+  }
+  return keys
+}
+
+export function buildRealAnalytics(
+  input: {
+    tasks: Task[]
+    projects: Project[]
+    clients: Client[]
+    courses: Course[]
+    habits: Habit[]
+    studySessions: StudySession[]
+  },
+  range: AnalyticsRange,
+) {
+  const { tasks, projects, clients, courses, habits, studySessions } = input
+  const today = localTodayKey()
+
+  // 1. Tasks
+  const activeTasks = tasks.filter((t) => t.status !== 'archived')
+  const createdInRange = activeTasks.filter((t) => inDateRange(t.createdAt, range))
+  const completedInRange = activeTasks.filter(
+    (t) => t.status === 'completed' && inDateRange(t.updatedAt, range),
+  )
+  const overdueTasks = activeTasks.filter(
+    (t) => t.status !== 'completed' && Boolean(t.dueDate) && (t.dueDate as string) < today,
+  )
+
+  const buckets = buildDateBuckets(range)
+  const useWeeklyGrouping = buckets.length > 31
+
+  const taskTrend = useWeeklyGrouping
+    ? (() => {
+        const weeks = new Map<string, { label: string; created: number; completed: number }>()
+        for (const key of buckets) {
+          const weekIndex = Math.floor(buckets.indexOf(key) / 7) + 1
+          const weekKey = `W${weekIndex}`
+          if (!weeks.has(weekKey)) {
+            weeks.set(weekKey, { label: weekKey, created: 0, completed: 0 })
+          }
+        }
+        for (const task of createdInRange) {
+          const idx = buckets.indexOf(task.createdAt.slice(0, 10))
+          if (idx >= 0) {
+            const w = weeks.get(`W${Math.floor(idx / 7) + 1}`)
+            if (w) w.created += 1
+          }
+        }
+        for (const task of completedInRange) {
+          const idx = buckets.indexOf(task.updatedAt.slice(0, 10))
+          if (idx >= 0) {
+            const w = weeks.get(`W${Math.floor(idx / 7) + 1}`)
+            if (w) w.completed += 1
+          }
+        }
+        return Array.from(weeks.values())
+      })()
+    : buckets.map((key) => ({
+        label: key.slice(5), // MM-DD
+        created: createdInRange.filter((t) => t.createdAt.slice(0, 10) === key).length,
+        completed: completedInRange.filter((t) => t.updatedAt.slice(0, 10) === key).length,
+      }))
+
+  // 2. Projects
+  const activeProjects = projects.filter((p) => p.status === 'active')
+  const completedProjects = projects.filter((p) => p.status === 'completed')
+  const projectProgress = projects
+    .filter((p) => p.status !== 'archived')
+    .map((project) => {
+      const linked = tasks.filter(
+        (t) => t.projectId === project.id && t.status !== 'archived',
+      )
+      return {
+        name: project.name.length > 18 ? `${project.name.slice(0, 18)}…` : project.name,
+        progress: getTaskProgress(linked),
+        taskCount: linked.length,
+      }
+    })
+
+  // 3. Learning
+  const sessionsInRange = studySessions.filter((s) => inDateRange(s.date, range))
+  const studyMinutesInRange = sessionsInRange.reduce((sum, s) => sum + s.minutes, 0)
+  const completedLessons = courses.reduce((sum, c) => sum + (c.completedLessons ?? 0), 0)
+  const completedCoursesCount = courses.filter((c) => c.status === 'completed').length
+
+  // 4. Habits
+  const habitBuckets = buckets.slice(-7)
+  const habitConsistency = habitBuckets.map((key) => ({
+    day: key.slice(5),
+    completed: habits.filter((h) => h.completedDates.includes(key)).length,
+  }))
+  const totalPossibleHabitChecks = habits.length * Math.max(buckets.length, 1)
+  const actualHabitChecks = habits.reduce(
+    (sum, h) => sum + h.completedDates.filter((d) => inDateRange(d, range)).length,
+    0,
+  )
+  const habitCompletionRate =
+    totalPossibleHabitChecks > 0
+      ? Math.round((actualHabitChecks / totalPossibleHabitChecks) * 100)
+      : 0
+
+  const habitHistory = habits.map((habit) => ({
+    id: habit.id,
+    title: habit.title,
+    streak: habit.streak,
+    completionsInRange: habit.completedDates.filter((d) => inDateRange(d, range)).length,
   }))
 
-  const projectCompletion = projects.map((project) => ({
-    name: project.name.length > 16 ? `${project.name.slice(0, 16)}…` : project.name,
-    progress: project.progress,
-  }))
-
-  const weekly = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((day, index) => {
-    const base = completedTasks.length
-    return {
-      day,
-      completed: Math.max(0, Math.round((base / 7) * (0.7 + ((index % 3) + 1) * 0.15))),
-      pending: Math.max(0, Math.round((pendingTasks.length / 7) * (0.8 + (index % 2) * 0.2))),
-    }
-  })
-
-  const monthly = ['Week 1', 'Week 2', 'Week 3', 'Week 4'].map((label, index) => ({
-    label,
-    completed: Math.max(1, Math.round(completedTasks.length * (0.2 + index * 0.08))),
-    focusHours: Math.max(
-      2,
-      Math.round(
-        journalEntries.reduce((sum, entry) => sum + entry.timeSpentMinutes, 0) /
-          60 /
-          4 +
-          index,
-      ),
-    ),
-  }))
-
+  // 5. Business
   const pipeline = [
     'new_lead',
     'contacted',
@@ -70,47 +167,43 @@ export function buildAnalytics(input: {
     'lost',
   ].map((status) => ({
     name: clientStatusLabel(status),
-    value: clients.filter((client) => client.status === status).length,
+    count: clients.filter((c) => c.status === status).length,
   }))
-
-  const today = todayISO()
-  const habitsDone = habits.filter((habit) => habit.completedDates.includes(today)).length
-  const habitConsistency = habits.length
-    ? Math.round((habitsDone / habits.length) * 100)
-    : 0
-
-  const goalCompletion = goals.length
-    ? Math.round(
-        goals.reduce((sum, goal) => sum + goal.progress, 0) / Math.max(goals.length, 1),
-      )
-    : 0
-
-  const learningProgress = courses.length
-    ? Math.round(
-        courses.reduce((sum, course) => sum + course.progress, 0) / Math.max(courses.length, 1),
-      )
-    : 0
-
-  const timeSpentMinutes = journalEntries.reduce(
-    (sum, entry) => sum + entry.timeSpentMinutes,
-    0,
-  )
+  const followUpsInRange = clients.filter((c) => inDateRange(c.followUpDate, range)).length
+  const wonLeads = clients.filter(
+    (c) => c.status === 'active_client' || c.status === 'completed',
+  ).length
+  const lostLeads = clients.filter((c) => c.status === 'lost').length
 
   return {
-    totals: {
-      tasksCompleted: completedTasks.length,
-      tasksPending: pendingTasks.length,
-      activeProjects: projects.filter((project) => project.status === 'active').length,
-      habitConsistency,
-      goalCompletion,
-      learningProgress,
-      timeSpentMinutes,
-      clientsTotal: clients.length,
+    tasks: {
+      createdCount: createdInRange.length,
+      completedCount: completedInRange.length,
+      overdueCount: overdueTasks.length,
+      trend: taskTrend,
     },
-    weekly,
-    monthly,
-    categoryProductivity,
-    projectCompletion,
-    pipeline,
+    projects: {
+      activeCount: activeProjects.length,
+      completedCount: completedProjects.length,
+      progressList: projectProgress,
+    },
+    learning: {
+      completedLessons,
+      completedCourses: completedCoursesCount,
+      sessionsCount: sessionsInRange.length,
+      studyMinutes: studyMinutesInRange,
+    },
+    habits: {
+      completionRate: habitCompletionRate,
+      weeklyConsistency: habitConsistency,
+      history: habitHistory,
+    },
+    business: {
+      totalClients: clients.length,
+      followUpsInRange,
+      wonLeads,
+      lostLeads,
+      pipeline,
+    },
   }
 }

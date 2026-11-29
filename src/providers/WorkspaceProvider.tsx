@@ -8,21 +8,6 @@ import {
   useState,
   type ReactNode,
 } from 'react'
-import {
-  demoCourses,
-  demoClients,
-  demoGoals,
-  demoHabits,
-  demoJournal,
-  demoSkills,
-  demoStudySessions,
-} from '@/data/life'
-import {
-  demoInbox,
-  demoNotes,
-  demoProjects,
-  demoTasks,
-} from '@/data/workspace'
 import { loadWorkspaceSnapshot, persistWorkspaceSnapshot } from '@/lib/db'
 import { createId, todayISO } from '@/lib/workspace-utils'
 import type {
@@ -35,6 +20,7 @@ import type {
   Habit,
   HabitDraft,
   InboxItem,
+  InboxItemType,
   JournalDraft,
   JournalEntry,
   Note,
@@ -67,10 +53,12 @@ type WorkspaceContextValue = {
   updateTask: (id: string, patch: Partial<Task>) => void
   deleteTask: (id: string) => void
   toggleTaskComplete: (id: string) => void
+  bulkUpdateTasks: (ids: string[], patch: Partial<Task>) => void
+  bulkDeleteTasks: (ids: string[]) => void
   addProject: (draft: ProjectDraft) => Project
   updateProject: (id: string, patch: Partial<Project>) => void
   deleteProject: (id: string) => void
-  captureInbox: (content: string) => InboxItem
+  captureInbox: (content: string, itemType?: InboxItemType) => InboxItem
   updateInboxItem: (id: string, patch: Partial<InboxItem>) => void
   convertInboxToTask: (
     id: string,
@@ -78,10 +66,15 @@ type WorkspaceContextValue = {
       priority?: Priority
       category?: TaskCategory
       projectId?: string | null
+      dueDate?: string | null
     },
   ) => Task | null
+  convertInboxToNote: (id: string) => Note | null
   archiveInboxItem: (id: string) => void
+  unarchiveInboxItem: (id: string) => void
   deleteInboxItem: (id: string) => void
+  bulkArchiveInbox: (ids: string[]) => void
+  bulkDeleteInbox: (ids: string[]) => void
   addNote: (draft: NoteDraft) => Note
   updateNote: (id: string, patch: Partial<Note>) => void
   deleteNote: (id: string) => void
@@ -114,26 +107,23 @@ function nowIso() {
 }
 
 export function WorkspaceProvider({ children }: { children: ReactNode }) {
-  const [tasks, setTasks] = useState<Task[]>(demoTasks)
-  const [projects, setProjects] = useState<Project[]>(demoProjects)
-  const [inbox, setInbox] = useState<InboxItem[]>(demoInbox)
-  const [notes, setNotes] = useState<Note[]>(demoNotes)
-  const [clients, setClients] = useState<Client[]>(demoClients)
-  const [courses, setCourses] = useState<Course[]>(demoCourses)
-  const [skills, setSkills] = useState<Skill[]>(demoSkills)
-  const [studySessions, setStudySessions] = useState<StudySession[]>(demoStudySessions)
-  const [goals, setGoals] = useState<Goal[]>(demoGoals)
-  const [habits, setHabits] = useState<Habit[]>(demoHabits)
-  const [journalEntries, setJournalEntries] = useState<JournalEntry[]>(demoJournal)
+  const [tasks, setTasks] = useState<Task[]>([])
+  const [projects, setProjects] = useState<Project[]>([])
+  const [inbox, setInbox] = useState<InboxItem[]>([])
+  const [notes, setNotes] = useState<Note[]>([])
+  const [clients, setClients] = useState<Client[]>([])
+  const [courses, setCourses] = useState<Course[]>([])
+  const [skills, setSkills] = useState<Skill[]>([])
+  const [studySessions, setStudySessions] = useState<StudySession[]>([])
+  const [goals, setGoals] = useState<Goal[]>([])
+  const [habits, setHabits] = useState<Habit[]>([])
+  const [journalEntries, setJournalEntries] = useState<JournalEntry[]>([])
   const [ready, setReady] = useState(true)
   const [hydrated, setHydrated] = useState(false)
   const persistTimer = useRef<number | null>(null)
 
   useEffect(() => {
     let cancelled = false
-    const timeout = window.setTimeout(() => {
-      if (!cancelled) setHydrated(true)
-    }, 2500)
 
     void (async () => {
       try {
@@ -150,20 +140,18 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         setGoals(snapshot.goals)
         setHabits(snapshot.habits)
         setJournalEntries(snapshot.journalEntries)
+        setHydrated(true)
       } catch {
-        // Keep in-memory demo seed if IndexedDB is unavailable.
+        // Keep in-memory demo seed if IndexedDB is unavailable without overwriting stored DB.
       } finally {
         if (!cancelled) {
-          setHydrated(true)
           setReady(true)
         }
-        window.clearTimeout(timeout)
       }
     })()
 
     return () => {
       cancelled = true
-      window.clearTimeout(timeout)
     }
   }, [])
 
@@ -263,6 +251,19 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     )
   }, [])
 
+  const bulkUpdateTasks = useCallback((ids: string[], patch: Partial<Task>) => {
+    const set = new Set(ids)
+    const now = nowIso()
+    setTasks((prev) =>
+      prev.map((task) => (set.has(task.id) ? { ...task, ...patch, updatedAt: now } : task)),
+    )
+  }, [])
+
+  const bulkDeleteTasks = useCallback((ids: string[]) => {
+    const set = new Set(ids)
+    setTasks((prev) => prev.filter((task) => !set.has(task.id)))
+  }, [])
+
   const addProject = useCallback((draft: ProjectDraft) => {
     const project: Project = {
       id: createId('proj'),
@@ -300,14 +301,16 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     )
   }, [])
 
-  const captureInbox = useCallback((content: string) => {
+  const captureInbox = useCallback((content: string, itemType: InboxItemType = 'thought') => {
     const item: InboxItem = {
       id: createId('inbox'),
       content: content.trim(),
       createdAt: nowIso(),
+      itemType,
       priority: null,
       category: null,
       projectId: null,
+      dueDate: null,
       archived: false,
     }
     setInbox((prev) => [item, ...prev])
@@ -325,6 +328,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         priority?: Priority
         category?: TaskCategory
         projectId?: string | null
+        dueDate?: string | null
       },
     ) => {
       const item = inbox.find((entry) => entry.id === id)
@@ -337,7 +341,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         status: 'todo',
         category: options?.category ?? item.category ?? 'Personal',
         projectId: options?.projectId ?? item.projectId,
-        dueDate: null,
+        dueDate: options?.dueDate ?? item.dueDate ?? null,
         startDate: null,
         myDay: true,
       })
@@ -354,8 +358,26 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     )
   }, [])
 
+  const unarchiveInboxItem = useCallback((id: string) => {
+    setInbox((prev) =>
+      prev.map((item) => (item.id === id ? { ...item, archived: false } : item)),
+    )
+  }, [])
+
   const deleteInboxItem = useCallback((id: string) => {
     setInbox((prev) => prev.filter((item) => item.id !== id))
+  }, [])
+
+  const bulkArchiveInbox = useCallback((ids: string[]) => {
+    const set = new Set(ids)
+    setInbox((prev) =>
+      prev.map((item) => (set.has(item.id) ? { ...item, archived: true } : item)),
+    )
+  }, [])
+
+  const bulkDeleteInbox = useCallback((ids: string[]) => {
+    const set = new Set(ids)
+    setInbox((prev) => prev.filter((item) => !set.has(item.id)))
   }, [])
 
   const addNote = useCallback((draft: NoteDraft) => {
@@ -366,12 +388,33 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       category: draft.category,
       tags: draft.tags.map((tag) => tag.trim()).filter(Boolean),
       pinned: draft.pinned,
+      projectId: draft.projectId ?? null,
       createdAt: nowIso(),
       updatedAt: nowIso(),
     }
     setNotes((prev) => [note, ...prev])
     return note
   }, [])
+
+  const convertInboxToNote = useCallback(
+    (id: string) => {
+      const item = inbox.find((entry) => entry.id === id)
+      if (!item) return null
+
+      const title = item.content.split('\n')[0]?.slice(0, 60) || 'Inbox note'
+      const note = addNote({
+        title,
+        content: item.content,
+        category: item.itemType === 'idea' ? 'Ideas' : 'Work',
+        tags: ['inbox'],
+        pinned: false,
+      })
+
+      setInbox((prev) => prev.filter((entry) => entry.id !== id))
+      return note
+    },
+    [addNote, inbox],
+  )
 
   const updateNote = useCallback((id: string, patch: Partial<Note>) => {
     setNotes((prev) =>
@@ -568,14 +611,20 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       updateTask,
       deleteTask,
       toggleTaskComplete,
+      bulkUpdateTasks,
+      bulkDeleteTasks,
       addProject,
       updateProject,
       deleteProject,
       captureInbox,
       updateInboxItem,
       convertInboxToTask,
+      convertInboxToNote,
       archiveInboxItem,
+      unarchiveInboxItem,
       deleteInboxItem,
+      bulkArchiveInbox,
+      bulkDeleteInbox,
       addNote,
       updateNote,
       deleteNote,
@@ -616,14 +665,20 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       updateTask,
       deleteTask,
       toggleTaskComplete,
+      bulkUpdateTasks,
+      bulkDeleteTasks,
       addProject,
       updateProject,
       deleteProject,
       captureInbox,
       updateInboxItem,
       convertInboxToTask,
+      convertInboxToNote,
       archiveInboxItem,
+      unarchiveInboxItem,
       deleteInboxItem,
+      bulkArchiveInbox,
+      bulkDeleteInbox,
       addNote,
       updateNote,
       deleteNote,

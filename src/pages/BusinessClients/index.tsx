@@ -1,36 +1,28 @@
-import { Briefcase, LayoutGrid, List, Plus } from 'lucide-react'
+import { Briefcase, Kanban, LayoutGrid, List, Plus } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
 import { toast } from 'sonner'
-import { ClientCard } from '@/components/clients/ClientCard'
+import { ClientCard, getLastContactDate } from '@/components/clients/ClientCard'
+import { ClientDetailSheet } from '@/components/clients/ClientDetailSheet'
 import { ClientFormDialog } from '@/components/clients/ClientFormDialog'
+import { ClientPipelineView } from '@/components/clients/ClientPipelineView'
 import { ConfirmationDialog } from '@/components/common/ConfirmationDialog'
 import { EmptyState } from '@/components/common/EmptyState'
 import { FilterBar } from '@/components/common/FilterBar'
 import { PageHeader } from '@/components/common/PageHeader'
 import { StatusBadge } from '@/components/common/StatusBadge'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Select } from '@/components/ui/select'
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
-import { LIFE_DEMO_LABEL } from '@/data/life'
 import { useCreateQueryFlag } from '@/hooks/useCreateQueryFlag'
 import {
   CLIENT_STATUSES,
   clientStatusLabel,
-  formatDisplayDate,
   formatShortDate,
-  getProjectName,
   todayISO,
 } from '@/lib/workspace-utils'
 import { useWorkspace } from '@/providers/WorkspaceProvider'
 import type { Client, ClientStatus } from '@/types'
 
-type ViewMode = 'cards' | 'table'
+type ViewMode = 'cards' | 'table' | 'pipeline'
 
 export function BusinessClientsPage() {
   const { clients, projects, addClient, updateClient, deleteClient } = useWorkspace()
@@ -40,7 +32,13 @@ export function BusinessClientsPage() {
   const [formOpen, setFormOpen] = useState(false)
   const [editing, setEditing] = useState<Client | null>(null)
   const [deleting, setDeleting] = useState<Client | null>(null)
-  const [selected, setSelected] = useState<Client | null>(null)
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [detailOpen, setDetailOpen] = useState(false)
+
+  const selectedClient = useMemo(
+    () => clients.find((c) => c.id === selectedId) ?? null,
+    [clients, selectedId],
+  )
 
   const openCreate = useCallback(() => {
     setEditing(null)
@@ -57,48 +55,69 @@ export function BusinessClientsPage() {
       return (
         client.name.toLowerCase().includes(query) ||
         client.businessName.toLowerCase().includes(query) ||
-        client.email.toLowerCase().includes(query)
+        client.email.toLowerCase().includes(query) ||
+        client.phone.toLowerCase().includes(query)
       )
     })
   }, [clients, search, statusFilter])
 
+  const today = todayISO()
   const total = clients.length
   const active = clients.filter((client) => client.status === 'active_client').length
   const leads = clients.filter((client) =>
     ['new_lead', 'contacted', 'interested', 'proposal_sent'].includes(client.status),
   ).length
   const followUpsDue = clients.filter(
-    (client) => client.followUpDate && client.followUpDate <= todayISO(),
+    (client) =>
+      client.followUpDate &&
+      client.followUpDate <= today &&
+      client.status !== 'completed' &&
+      client.status !== 'lost',
   ).length
 
+  const openProfile = (client: Client) => {
+    setSelectedId(client.id)
+    setDetailOpen(true)
+  }
+
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-5 sm:space-y-6">
+    <div className="mx-auto w-full max-w-[1440px] space-y-4 sm:space-y-5">
       <PageHeader
         title="Business & Clients"
-        description="Manage freelancing leads, clients, and follow-ups in one pipeline."
-        badge={LIFE_DEMO_LABEL}
+        description="Manage leads, active clients, follow-ups, and linked projects."
+        badge={`${filtered.length} shown`}
         actions={
-          <>
-            <div className="flex rounded-xl border border-border bg-card p-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex rounded-md border border-border bg-card p-0.5">
               <Button
+                type="button"
                 size="sm"
                 variant={view === 'cards' ? 'soft' : 'ghost'}
                 onClick={() => setView('cards')}
               >
-                <LayoutGrid /> Cards
+                <LayoutGrid className="h-4 w-4" /> Cards
               </Button>
               <Button
+                type="button"
                 size="sm"
                 variant={view === 'table' ? 'soft' : 'ghost'}
                 onClick={() => setView('table')}
               >
-                <List /> Table
+                <List className="h-4 w-4" /> Table
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant={view === 'pipeline' ? 'soft' : 'ghost'}
+                onClick={() => setView('pipeline')}
+              >
+                <Kanban className="h-4 w-4" /> Pipeline
               </Button>
             </div>
-            <Button onClick={openCreate}>
-              <Plus /> New client
+            <Button type="button" variant="mint" size="sm" onClick={openCreate}>
+              <Plus className="h-4 w-4" /> New client
             </Button>
-          </>
+          </div>
         }
       />
 
@@ -110,8 +129,10 @@ export function BusinessClientsPage() {
           { label: 'Follow-ups due', value: followUpsDue },
         ].map((stat) => (
           <div key={stat.label} className="rounded-lg border border-border bg-card p-4 shadow-card">
-            <p className="text-sm text-muted-foreground">{stat.label}</p>
-            <p className="mt-2 text-3xl font-semibold text-foreground">{stat.value}</p>
+            <p className="text-meta">{stat.label}</p>
+            <p className="mt-1 text-2xl font-semibold tracking-tight text-foreground">
+              {stat.value}
+            </p>
           </div>
         ))}
       </section>
@@ -120,7 +141,7 @@ export function BusinessClientsPage() {
         <Select
           value={statusFilter}
           onChange={(event) => setStatusFilter(event.target.value as ClientStatus | 'all')}
-          className="w-auto min-w-40"
+          className="h-9 w-auto min-w-[150px]"
           aria-label="Filter by status"
         >
           <option value="all">All statuses</option>
@@ -130,7 +151,6 @@ export function BusinessClientsPage() {
             </option>
           ))}
         </Select>
-        <Badge variant="outline">{filtered.length} shown</Badge>
       </FilterBar>
 
       {filtered.length === 0 ? (
@@ -139,13 +159,8 @@ export function BusinessClientsPage() {
           title="No clients found"
           description="Add a lead or client to start tracking your pipeline."
           action={
-            <Button
-              onClick={() => {
-                setEditing(null)
-                setFormOpen(true)
-              }}
-            >
-              <Plus /> Add client
+            <Button onClick={openCreate}>
+              <Plus className="h-4 w-4" /> Add client
             </Button>
           }
         />
@@ -155,7 +170,7 @@ export function BusinessClientsPage() {
             <ClientCard
               key={client.id}
               client={client}
-              onOpen={setSelected}
+              onOpen={openProfile}
               onEdit={(item) => {
                 setEditing(item)
                 setFormOpen(true)
@@ -164,43 +179,76 @@ export function BusinessClientsPage() {
             />
           ))}
         </div>
-      ) : (
+      ) : view === 'table' ? (
         <div className="overflow-x-auto rounded-lg border border-border bg-card shadow-card">
-          <table className="min-w-full text-left text-sm">
-            <thead className="border-b border-border bg-muted/40 text-xs uppercase tracking-[0.12em] text-muted-foreground">
+          <table className="min-w-full text-left text-[13px]">
+            <thead className="border-b border-border bg-surface-secondary text-label">
               <tr>
-                <th className="px-4 py-3 font-semibold">Client</th>
-                <th className="px-4 py-3 font-semibold">Status</th>
-                <th className="px-4 py-3 font-semibold">Source</th>
-                <th className="px-4 py-3 font-semibold">Follow-up</th>
-                <th className="px-4 py-3 font-semibold">Contact</th>
+                <th className="px-4 py-3 font-medium">Business &amp; Contact</th>
+                <th className="px-4 py-3 font-medium">Status</th>
+                <th className="px-4 py-3 font-medium">Email &amp; Phone</th>
+                <th className="px-4 py-3 font-medium">Last contact</th>
+                <th className="px-4 py-3 font-medium">Next follow-up</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
-              {filtered.map((client) => (
-                <tr
-                  key={client.id}
-                  className="cursor-pointer hover:bg-muted/30"
-                  onClick={() => setSelected(client)}
-                >
-                  <td className="px-4 py-3">
-                    <p className="font-medium text-foreground">{client.businessName}</p>
-                    <p className="text-xs text-muted-foreground">{client.name}</p>
-                  </td>
-                  <td className="px-4 py-3">
-                    <StatusBadge label={clientStatusLabel(client.status)} tone="mint" />
-                  </td>
-                  <td className="px-4 py-3 text-muted-foreground">{client.leadSource}</td>
-                  <td className="px-4 py-3 text-muted-foreground">
-                    {formatShortDate(client.followUpDate)}
-                  </td>
-                  <td className="px-4 py-3 text-muted-foreground">{client.email || '—'}</td>
-                </tr>
-              ))}
+              {filtered.map((client) => {
+                const lastContact = getLastContactDate(client)
+                return (
+                  <tr
+                    key={client.id}
+                    className="cursor-pointer transition-ui hover:bg-hover/40"
+                    onClick={() => openProfile(client)}
+                  >
+                    <td className="px-4 py-3">
+                      <p className="font-medium text-foreground">{client.businessName}</p>
+                      <p className="text-meta">{client.name}</p>
+                    </td>
+                    <td className="px-4 py-3">
+                      <StatusBadge label={clientStatusLabel(client.status)} tone="mint" />
+                    </td>
+                    <td className="px-4 py-3 text-meta">
+                      <p>{client.email || '—'}</p>
+                      <p>{client.phone || '—'}</p>
+                    </td>
+                    <td className="px-4 py-3 text-meta">
+                      {lastContact ? formatShortDate(lastContact) : '—'}
+                    </td>
+                    <td className="px-4 py-3 text-meta">
+                      {formatShortDate(client.followUpDate)}
+                    </td>
+                  </tr>
+                )
+              })}
             </tbody>
           </table>
         </div>
+      ) : (
+        <ClientPipelineView
+          clients={filtered}
+          onOpen={openProfile}
+          onMoveStatus={(clientId, status) => {
+            updateClient(clientId, { status })
+            toast.message('Pipeline updated', {
+              description: `Moved to ${clientStatusLabel(status)}`,
+            })
+          }}
+        />
       )}
+
+      <ClientDetailSheet
+        client={selectedClient}
+        projects={projects}
+        open={detailOpen}
+        onOpenChange={setDetailOpen}
+        onUpdateClient={updateClient}
+        onEdit={(item) => {
+          setEditing(item)
+          setDetailOpen(false)
+          setFormOpen(true)
+        }}
+        onDelete={setDeleting}
+      />
 
       <ClientFormDialog
         open={formOpen}
@@ -228,96 +276,11 @@ export function BusinessClientsPage() {
         onConfirm={() => {
           if (!deleting) return
           deleteClient(deleting.id)
+          setDetailOpen(false)
           toast.success('Client deleted')
           setDeleting(null)
         }}
       />
-
-      <Dialog open={Boolean(selected)} onOpenChange={(open) => !open && setSelected(null)}>
-        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
-          {selected ? (
-            <>
-              <DialogHeader>
-                <DialogTitle>{selected.businessName}</DialogTitle>
-              </DialogHeader>
-              <div className="space-y-4 text-sm">
-                <div className="flex flex-wrap gap-2">
-                  <StatusBadge label={clientStatusLabel(selected.status)} tone="mint" />
-                  <StatusBadge label={selected.leadSource} tone="info" />
-                </div>
-                <p className="text-muted-foreground">
-                  {selected.name} · {selected.email || 'No email'} · {selected.phone || 'No phone'}
-                </p>
-                {selected.website ? (
-                  <a
-                    href={selected.website}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-primary hover:underline"
-                  >
-                    {selected.website}
-                  </a>
-                ) : null}
-                <p>
-                  <span className="text-muted-foreground">Follow-up:</span>{' '}
-                  {formatDisplayDate(selected.followUpDate)}
-                </p>
-                <p className="leading-relaxed text-foreground">{selected.notes || 'No notes yet.'}</p>
-                <div>
-                  <p className="mb-2 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-                    Associated projects
-                  </p>
-                  {selected.projectIds.length === 0 ? (
-                    <p className="text-muted-foreground">None linked</p>
-                  ) : (
-                    <div className="flex flex-wrap gap-2">
-                      {selected.projectIds.map((id) => (
-                        <Badge key={id} variant="outline">
-                          {getProjectName(projects, id)}
-                        </Badge>
-                      ))}
-                    </div>
-                  )}
-                </div>
-                <div>
-                  <p className="mb-2 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-                    Contact history
-                  </p>
-                  {selected.contactHistory.length === 0 ? (
-                    <p className="text-muted-foreground">No history yet</p>
-                  ) : (
-                    <ul className="space-y-2">
-                      {selected.contactHistory.map((item) => (
-                        <li key={item.id} className="rounded-xl border border-border bg-muted/30 p-3">
-                          <p className="text-xs text-muted-foreground">
-                            {formatDisplayDate(item.date)}
-                          </p>
-                          <p className="mt-1 text-foreground">{item.summary}</p>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-                <div className="flex gap-2">
-                  <Button
-                    variant="outline"
-                    onClick={() => {
-                      setEditing(selected)
-                      setSelected(null)
-                      setFormOpen(true)
-                    }}
-                  >
-                    Edit
-                  </Button>
-                  <Button variant="ghost" onClick={() => setSelected(null)}>
-                    Close
-                  </Button>
-                </div>
-              </div>
-            </>
-          ) : null}
-        </DialogContent>
-      </Dialog>
     </div>
   )
 }

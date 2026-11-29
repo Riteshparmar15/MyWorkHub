@@ -141,5 +141,8 @@ export const quickCreateActions = [
   { id: 'project', label: 'New project', href: '/projects?create=1', description: 'Start a new project' },
   { id: 'note', label: 'New note', href: '/notes?create=1', description: 'Capture a quick note' },
   { id: 'client', label: 'New client', href: '/business?create=1', description: 'Add a client or lead' },
+  { id: 'event', label: 'New calendar event', href: '/calendar?create=1', description: 'Schedule an event on your calendar' },
   { id: 'goal', label: 'New goal', href: '/goals?create=1', description: 'Set a new personal goal' },
+  { id: 'habit', label: 'New habit', href: '/goals?create=habit', description: 'Track a daily or weekly habit' },
+  { id: 'journal', label: 'New journal entry', href: '/journal?create=1', description: 'Log today’s work and reflections' },
 ] as const

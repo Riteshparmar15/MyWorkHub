@@ -10,6 +10,11 @@ export type AppSettings = {
   reminderSound: boolean
   compactMode: boolean
   showDemoBadges: boolean
+  reducedMotion: boolean
+  dateFormat: 'en-IN' | 'en-US' | 'iso'
+  weekStart: 'monday' | 'sunday'
+  defaultTaskView: 'list' | 'kanban' | 'calendar'
+  defaultCalendarView: 'month' | 'week' | 'day' | 'agenda'
 }
 
 export const SETTINGS_KEY = 'myworkhub.settings.v1'
@@ -23,7 +28,12 @@ export const defaultSettings: AppSettings = {
   emailDigest: false,
   reminderSound: true,
   compactMode: false,
-  showDemoBadges: true,
+  showDemoBadges: false,
+  reducedMotion: false,
+  dateFormat: 'en-IN',
+  weekStart: 'monday',
+  defaultTaskView: 'list',
+  defaultCalendarView: 'month',
 }
 
 export function loadSettings(): AppSettings {
@@ -38,4 +48,7 @@ export function loadSettings(): AppSettings {
 
 export function saveSettings(settings: AppSettings) {
   localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings))
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event('myworkhub:settings-updated'))
+  }
 }

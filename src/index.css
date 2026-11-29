@@ -106,7 +106,7 @@
   --sidebar-accent: #e1e9e7;
   --sidebar-accent-foreground: #263b53;
 
-  /* Spacing scale (4px base) */
+  /* Spacing & density scale (4px base) */
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 0.75rem;
@@ -116,6 +116,11 @@
   --space-8: 2rem;
   --space-10: 2.5rem;
   --space-12: 3rem;
+  --content-padding: 1.5rem; /* 24px desktop */
+  --card-padding: 1.125rem; /* 18px */
+  --gap-standard: 1rem; /* 16px */
+  --control-height: 2.5rem; /* 40px */
+  --control-height-sm: 2.25rem; /* 36px */
 
   /* Radius standards */
   --radius-sm-token: 0.375rem; /* 6px — chips, badges */
@@ -271,20 +276,27 @@
   .text-page-title {
     font-size: 1.375rem;
     line-height: 1.25;
-    font-weight: 550;
+    font-weight: 600;
     letter-spacing: -0.025em;
   }
 
   .text-section-title {
     font-size: 0.9375rem;
     line-height: 1.35;
-    font-weight: 550;
+    font-weight: 600;
     letter-spacing: -0.015em;
   }
 
+  .text-card-title {
+    font-size: 0.875rem;
+    line-height: 1.4;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
   .text-body {
-    font-size: 0.8125rem;
-    line-height: 1.5;
+    font-size: 0.875rem;
+    line-height: 1.55;
   }
 
   .text-meta {
@@ -294,10 +306,10 @@
   }
 
   .text-label {
-    font-size: 0.625rem;
+    font-size: 0.6875rem;
     line-height: 1.2;
     font-weight: 500;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--text-muted);
   }

@@ -1,50 +1,49 @@
-import { ArrowDownRight, ArrowUpRight, Minus } from 'lucide-react'
-import { ProgressRing } from '@/components/common/ProgressRing'
+import type { LucideIcon } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { cn } from '@/lib/utils'
-import type { DashboardStat } from '@/types'
 
 type StatCardProps = {
-  stat: DashboardStat
-  index?: number
+  label: string
+  value: number | string
+  helper: string
+  href: string
+  icon: LucideIcon
+  tone?: 'default' | 'mint' | 'warning' | 'info'
 }
 
-const trendIcon = {
-  up: ArrowUpRight,
-  down: ArrowDownRight,
-  neutral: Minus,
+const toneClasses = {
+  default: 'bg-soft text-brand-midnight dark:text-brand-blue',
+  mint: 'bg-[color-mix(in_srgb,var(--brand-teal)_15%,transparent)] text-success',
+  warning: 'bg-[color-mix(in_srgb,var(--warning)_15%,transparent)] text-warning',
+  info: 'bg-[color-mix(in_srgb,var(--info)_15%,transparent)] text-info',
 } as const
 
-export function StatCard({ stat }: StatCardProps) {
-  const Icon = trendIcon[stat.trend]
-  const progress = stat.progress ?? Math.min(100, Math.round((stat.value / 50) * 100))
-
+export function StatCard({
+  label,
+  value,
+  helper,
+  href,
+  icon: Icon,
+  tone = 'default',
+}: StatCardProps) {
   return (
-    <article className="rounded-lg border border-border bg-card p-3.5 shadow-card transition-ui hover:bg-surface-secondary">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0 flex-1">
-          <p className="text-[12px] text-muted-foreground">{stat.label}</p>
-          <p className="mt-1.5 text-[28px] font-medium leading-none tracking-tight text-foreground">
-            {stat.value}
-          </p>
-          <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-            <span
-              className={cn(
-                'inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[11px] font-medium',
-                stat.trend === 'up' &&
-                  'bg-[color-mix(in_srgb,var(--success)_14%,transparent)] text-success',
-                stat.trend === 'down' &&
-                  'bg-[color-mix(in_srgb,var(--warning)_16%,transparent)] text-warning',
-                stat.trend === 'neutral' && 'bg-muted text-muted-foreground',
-              )}
-            >
-              <Icon className="h-3 w-3" />
-              {stat.change}
-            </span>
-          </div>
-          <p className="mt-1.5 text-[11px] leading-relaxed text-muted-foreground">{stat.helper}</p>
-        </div>
-        <ProgressRing value={progress} size={44} strokeWidth={4} className="shrink-0 text-[10px]" />
+    <Link
+      to={href}
+      className="group flex items-center justify-between gap-3 rounded-lg border border-border bg-card p-4 shadow-card transition-ui hover:border-brand-blue/30 hover:bg-surface-secondary"
+    >
+      <div className="min-w-0">
+        <p className="text-meta">{label}</p>
+        <p className="mt-1 text-2xl font-semibold tracking-tight text-foreground">{value}</p>
+        <p className="mt-1 truncate text-[12px] text-text-muted">{helper}</p>
       </div>
-    </article>
+      <div
+        className={cn(
+          'flex h-9 w-9 shrink-0 items-center justify-center rounded-md transition-ui group-hover:scale-105',
+          toneClasses[tone],
+        )}
+      >
+        <Icon className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+      </div>
+    </Link>
   )
 }

@@ -1,4 +1,4 @@
-import { ChevronRight, Menu, Search } from 'lucide-react'
+import { BarChart3, ChevronRight, Database, Menu, Search, User } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { ThemeToggle } from '@/components/common/ThemeToggle'
@@ -53,7 +53,11 @@ export function AppHeader() {
   useEffect(() => {
     const refresh = () => setProfile(loadSettings())
     window.addEventListener('focus', refresh)
-    return () => window.removeEventListener('focus', refresh)
+    window.addEventListener('myworkhub:settings-updated', refresh)
+    return () => {
+      window.removeEventListener('focus', refresh)
+      window.removeEventListener('myworkhub:settings-updated', refresh)
+    }
   }, [location.pathname])
 
   useKeyboardShortcuts({
@@ -64,7 +68,7 @@ export function AppHeader() {
   return (
     <>
       <header className="sticky top-0 z-30 border-b border-border bg-background/95 backdrop-blur-[6px]">
-        <div className="flex h-12 items-center gap-3 px-3 sm:px-4 lg:px-6">
+        <div className="flex h-14 items-center gap-3 px-4 sm:px-5 lg:px-6">
           <Button
             variant="ghost"
             size="icon-sm"
@@ -142,12 +146,15 @@ export function AppHeader() {
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={() => navigate('/settings')}>
+                  <User className="text-muted-foreground" />
                   Profile & preferences
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => navigate('/settings')}>
+                  <Database className="text-muted-foreground" />
                   Data & backup
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => navigate('/analytics')}>
+                  <BarChart3 className="text-muted-foreground" />
                   Analytics
                 </DropdownMenuItem>
               </DropdownMenuContent>

@@ -1,5 +1,6 @@
+import { motion } from 'framer-motion'
 import { useEffect, useMemo, useState } from 'react'
-import { Outlet } from 'react-router-dom'
+import { Outlet, useLocation } from 'react-router-dom'
 import { AppHeader } from '@/components/layout/AppHeader'
 import { AppSidebar } from '@/components/layout/AppSidebar'
 import { MobileBottomNav } from '@/components/layout/MobileBottomNav'
@@ -12,6 +13,7 @@ import { prefetchRoute } from '@/lib/lazy-pages'
 import { cn } from '@/lib/utils'
 
 export function AppLayout() {
+  const location = useLocation()
   const isDesktop = useMediaQuery('(min-width: 1024px)')
   const [collapsed, setCollapsed] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
@@ -60,7 +62,13 @@ export function AppLayout() {
   return (
     <SidebarContext.Provider value={sidebarValue}>
       <TooltipProvider delayDuration={150}>
-        <div className="min-h-screen bg-background text-foreground">
+        <div className="min-h-screen overflow-x-hidden bg-background text-foreground">
+          <a
+            href="#main-content"
+            className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-xs focus:font-medium focus:text-primary-foreground focus:shadow-elevated"
+          >
+            Skip to main content
+          </a>
           <div
             className={cn(
               'hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-40 lg:block',
@@ -80,15 +88,22 @@ export function AppLayout() {
           </Sheet>
 
           <div
-            className="min-h-screen transition-[padding] duration-[180ms] ease-out"
+            className="min-h-screen min-w-0 transition-[padding] duration-[180ms] ease-out"
             style={{ paddingLeft: isDesktop ? sidebarWidth : 0 }}
           >
             <AppHeader />
             <main
               id="main-content"
-              className="mx-auto w-full max-w-[1600px] px-3 py-4 pb-20 sm:px-4 sm:py-5 lg:px-6 lg:py-5 lg:pb-5"
+              className="mx-auto w-full max-w-[1440px] px-4 py-4 pb-20 sm:px-5 sm:py-5 lg:p-6 lg:pb-6"
             >
-              <Outlet />
+              <motion.div
+                key={location.pathname}
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+              >
+                <Outlet />
+              </motion.div>
             </main>
             <MobileBottomNav />
           </div>

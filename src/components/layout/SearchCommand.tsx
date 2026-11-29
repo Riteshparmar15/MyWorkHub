@@ -1,4 +1,5 @@
 import { Search } from 'lucide-react'
+import { useTheme } from 'next-themes'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
@@ -10,6 +11,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import { useSidebar } from '@/hooks/useSidebar'
 import { prefetchRoute } from '@/lib/lazy-pages'
 import { navigation, quickCreateActions } from '@/lib/navigation'
 import { cn } from '@/lib/utils'
@@ -24,20 +26,45 @@ type SearchResult = {
   id: string
   title: string
   description: string
-  href: string
+  href?: string
+  action?: () => void
   group: string
 }
 
-const GROUP_ORDER = ['Quick create', 'Pages', 'Tasks', 'Projects', 'Notes', 'Clients'] as const
+const GROUP_ORDER = [
+  'Quick create',
+  'Actions',
+  'Pages',
+  'Tasks',
+  'Projects',
+  'Notes',
+  'Clients',
+  'Learning',
+  'Journal',
+] as const
+
+function loadLearningResources(): { id: string; title: string; category: string }[] {
+  try {
+    const raw = localStorage.getItem('myworkhub.learning.resources.v1')
+    const parsed = raw ? JSON.parse(raw) : []
+    return Array.isArray(parsed) ? parsed : []
+  } catch {
+    return []
+  }
+}
 
 export function SearchCommand({ open, onOpenChange }: SearchCommandProps) {
   const navigate = useNavigate()
-  const { tasks, projects, notes, clients } = useWorkspace()
+  const { setTheme } = useTheme()
+  const { toggleCollapsed } = useSidebar()
+  const { tasks, projects, notes, clients, courses, journalEntries } = useWorkspace()
   const [query, setQuery] = useState('')
   const [activeIndex, setActiveIndex] = useState(0)
 
   const results = useMemo(() => {
     const q = query.trim().toLowerCase()
+    const resources = open ? loadLearningResources() : []
+
     const pages: SearchResult[] = navigation.flatMap((section) =>
       section.items.map((item) => ({
         id: `page-${item.href}`,
@@ -48,15 +75,46 @@ export function SearchCommand({ open, onOpenChange }: SearchCommandProps) {
       })),
     )
 
-    const actions: SearchResult[] = quickCreateActions.map((action) => ({
-      id: `action-${action.id}`,
+    const quickCreates: SearchResult[] = quickCreateActions.map((action) => ({
+      id: `create-${action.id}`,
       title: action.label,
       description: action.description,
       href: action.href,
       group: 'Quick create',
     }))
 
-    const taskResults: SearchResult[] = tasks.slice(0, 40).map((task) => ({
+    const commonActions: SearchResult[] = [
+      {
+        id: 'action-theme-light',
+        title: 'Switch to Light theme',
+        description: 'Appearance · Theme',
+        action: () => setTheme('light'),
+        group: 'Actions',
+      },
+      {
+        id: 'action-theme-dark',
+        title: 'Switch to Dark theme',
+        description: 'Appearance · Theme',
+        action: () => setTheme('dark'),
+        group: 'Actions',
+      },
+      {
+        id: 'action-theme-system',
+        title: 'Use System theme',
+        description: 'Appearance · Theme',
+        action: () => setTheme('system'),
+        group: 'Actions',
+      },
+      {
+        id: 'action-toggle-sidebar',
+        title: 'Toggle sidebar width',
+        description: 'Layout · Expand or collapse sidebar',
+        action: () => toggleCollapsed(),
+        group: 'Actions',
+      },
+    ]
+
+    const taskResults: SearchResult[] = tasks.slice(0, 60).map((task) => ({
       id: `task-${task.id}`,
       title: task.title,
       description: `${task.status.replace('_', ' ')} · ${task.category}`,
@@ -67,7 +125,7 @@ export function SearchCommand({ open, onOpenChange }: SearchCommandProps) {
     const projectResults: SearchResult[] = projects.map((project) => ({
       id: `project-${project.id}`,
       title: project.name,
-      description: project.description,
+      description: project.description || `${project.status} · ${project.category}`,
       href: `/projects/${project.id}`,
       group: 'Projects',
     }))
@@ -75,7 +133,7 @@ export function SearchCommand({ open, onOpenChange }: SearchCommandProps) {
     const noteResults: SearchResult[] = notes.map((note) => ({
       id: `note-${note.id}`,
       title: note.title,
-      description: note.content.slice(0, 80),
+      description: note.content.slice(0, 80) || note.category,
       href: '/notes',
       group: 'Notes',
     }))
@@ -88,17 +146,52 @@ export function SearchCommand({ open, onOpenChange }: SearchCommandProps) {
       group: 'Clients',
     }))
 
+    const learningResults: SearchResult[] = [
+      ...courses.map((course) => ({
+        id: `course-${course.id}`,
+        title: course.title,
+        description: `Course · ${course.category} · ${course.progress}%`,
+        href: '/learning',
+        group: 'Learning',
+      })),
+      ...resources.map((res) => ({
+        id: `resource-${res.id}`,
+        title: res.title,
+        description: `Resource · ${res.category}`,
+        href: '/learning',
+        group: 'Learning',
+      })),
+    ]
+
+    const journalResults: SearchResult[] = journalEntries.map((entry) => ({
+      id: `journal-${entry.id}`,
+      title: entry.workDescription,
+      description: `${entry.date} · ${entry.category} · ${entry.timeSpentMinutes} min`,
+      href: '/journal',
+      group: 'Journal',
+    }))
+
     const all = [
-      ...actions,
+      ...quickCreates,
+      ...commonActions,
       ...pages,
       ...taskResults,
       ...projectResults,
       ...noteResults,
       ...clientResults,
+      ...learningResults,
+      ...journalResults,
     ]
 
     const filtered = !q
-      ? all.filter((item) => item.group === 'Quick create' || item.group === 'Pages').slice(0, 14)
+      ? all
+          .filter(
+            (item) =>
+              item.group === 'Quick create' ||
+              item.group === 'Actions' ||
+              item.group === 'Pages',
+          )
+          .slice(0, 18)
       : all
           .filter(
             (item) =>
@@ -106,13 +199,25 @@ export function SearchCommand({ open, onOpenChange }: SearchCommandProps) {
               item.description.toLowerCase().includes(q) ||
               item.group.toLowerCase().includes(q),
           )
-          .slice(0, 24)
+          .slice(0, 28)
 
     return filtered.sort(
-      (a, b) => GROUP_ORDER.indexOf(a.group as (typeof GROUP_ORDER)[number]) -
+      (a, b) =>
+        GROUP_ORDER.indexOf(a.group as (typeof GROUP_ORDER)[number]) -
         GROUP_ORDER.indexOf(b.group as (typeof GROUP_ORDER)[number]),
     )
-  }, [query, tasks, projects, notes, clients])
+  }, [
+    open,
+    query,
+    tasks,
+    projects,
+    notes,
+    clients,
+    courses,
+    journalEntries,
+    setTheme,
+    toggleCollapsed,
+  ])
 
   const grouped = useMemo(() => {
     const map = new Map<string, SearchResult[]>()
@@ -151,10 +256,17 @@ export function SearchCommand({ open, onOpenChange }: SearchCommandProps) {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [onOpenChange])
 
-  const go = (href: string) => {
-    prefetchRoute(href)
-    navigate(href)
-    onOpenChange(false)
+  const runItem = (item: SearchResult) => {
+    if (item.action) {
+      item.action()
+      onOpenChange(false)
+      return
+    }
+    if (item.href) {
+      prefetchRoute(item.href)
+      navigate(item.href)
+      onOpenChange(false)
+    }
   }
 
   return (
@@ -162,7 +274,9 @@ export function SearchCommand({ open, onOpenChange }: SearchCommandProps) {
       <DialogContent className="gap-0 overflow-hidden p-0 sm:max-w-lg">
         <DialogHeader className="sr-only">
           <DialogTitle>Search MyWorkHub</DialogTitle>
-          <DialogDescription>Jump to pages, tasks, projects, notes, and clients</DialogDescription>
+          <DialogDescription>
+            Jump to pages, tasks, projects, notes, clients, learning, journal, or actions
+          </DialogDescription>
         </DialogHeader>
         <div className="flex items-center gap-2 border-b border-border px-3">
           <Search className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
@@ -170,7 +284,7 @@ export function SearchCommand({ open, onOpenChange }: SearchCommandProps) {
             autoFocus
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search or jump to..."
+            placeholder="Search records, pages, or run an action..."
             className="h-11 border-0 bg-transparent shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
             aria-autocomplete="list"
             aria-controls="search-command-results"
@@ -185,7 +299,7 @@ export function SearchCommand({ open, onOpenChange }: SearchCommandProps) {
               }
               if (event.key === 'Enter' && results[activeIndex]) {
                 event.preventDefault()
-                go(results[activeIndex].href)
+                runItem(results[activeIndex])
               }
             }}
           />
@@ -196,7 +310,7 @@ export function SearchCommand({ open, onOpenChange }: SearchCommandProps) {
         <div id="search-command-results" className="max-h-80 overflow-y-auto p-1.5" role="listbox">
           {results.length === 0 ? (
             <p className="px-3 py-10 text-center text-body text-muted-foreground">
-              No matches. Try a page name, task, or client.
+              No matches. Try a page, task, project, note, client, or action.
             </p>
           ) : (
             grouped.map(({ group, items }) => (
@@ -213,9 +327,9 @@ export function SearchCommand({ open, onOpenChange }: SearchCommandProps) {
                       aria-selected={isActive}
                       onMouseEnter={() => {
                         setActiveIndex(index)
-                        prefetchRoute(item.href)
+                        if (item.href) prefetchRoute(item.href)
                       }}
-                      onClick={() => go(item.href)}
+                      onClick={() => runItem(item)}
                       className={cn(
                         'flex w-full items-start gap-3 rounded-md px-2.5 py-2 text-left transition-ui',
                         isActive ? 'bg-nav-active' : 'hover:bg-hover',
@@ -238,7 +352,7 @@ export function SearchCommand({ open, onOpenChange }: SearchCommandProps) {
         </div>
         <div className="border-t border-border px-3 py-2 text-[11px] text-muted-foreground">
           <span className="hidden sm:inline">
-            ↑↓ navigate · Enter open · Ctrl/Cmd+K toggle · ? shortcuts
+            ↑↓ navigate · Enter run · Ctrl/Cmd+K toggle · ? shortcuts
           </span>
           <span className="sm:hidden">Enter to open · Esc to close</span>
         </div>
@@ -252,16 +366,19 @@ type SearchTriggerProps = {
 }
 
 export function SearchTrigger({ onOpen }: SearchTriggerProps) {
+  const isMac =
+    typeof navigator !== 'undefined' && /Mac|iPod|iPhone|iPad/i.test(navigator.platform)
+
   return (
     <Button
       variant="outline"
       onClick={onOpen}
-      className="h-8 w-full max-w-sm justify-start gap-2 rounded-md border-border bg-card px-2.5 text-muted-foreground shadow-none hover:bg-hover"
+      className="h-9 w-full max-w-sm justify-start gap-2 rounded-md border-border bg-card px-3 text-muted-foreground shadow-none hover:bg-hover"
     >
-      <Search className="h-3.5 w-3.5" />
+      <Search className="h-4 w-4 shrink-0" />
       <span className="flex-1 truncate text-left text-[13px]">Search workspace...</span>
       <kbd className="hidden items-center gap-1 rounded border border-border bg-surface-secondary px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground sm:inline-flex">
-        Ctrl K
+        {isMac ? '⌘K' : 'Ctrl K'}
       </kbd>
     </Button>
   )
