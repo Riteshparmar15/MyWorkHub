@@ -2,14 +2,21 @@ import { cn } from '@/lib/utils'
 
 type LogoProps = {
   collapsed?: boolean
+  variant?: 'default' | 'sidebar'
   className?: string
 }
 
-export function Logo({ collapsed = false, className }: LogoProps) {
+export function Logo({ collapsed = false, variant = 'default', className }: LogoProps) {
+  const isSidebar = variant === 'sidebar'
   return (
     <div className={cn('flex items-center gap-2.5', className)}>
       <div
-        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-brand-midnight text-white dark:bg-brand-teal dark:text-background"
+        className={cn(
+          'flex h-7 w-7 shrink-0 items-center justify-center rounded-md',
+          isSidebar
+            ? 'bg-[#4057C8] text-white shadow-xs'
+            : 'bg-primary text-primary-foreground',
+        )}
         aria-hidden="true"
       >
         <svg viewBox="0 0 24 24" fill="none" className="h-3.5 w-3.5">
@@ -29,7 +36,12 @@ export function Logo({ collapsed = false, className }: LogoProps) {
         </svg>
       </div>
       {!collapsed ? (
-        <p className="truncate text-[13px] font-semibold tracking-tight text-foreground">
+        <p
+          className={cn(
+            'truncate text-[14px] font-semibold tracking-tight',
+            isSidebar ? 'text-white' : 'text-foreground',
+          )}
+        >
           MyWorkHub
         </p>
       ) : null}

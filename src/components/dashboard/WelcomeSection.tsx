@@ -1,16 +1,20 @@
-import { Plus } from 'lucide-react'
+import { Cloud, CloudOff, Plus } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { Select } from '@/components/ui/select'
-import { DEMO_USER } from '@/lib/constants'
 import {
   DASHBOARD_RANGE_LABELS,
+  deriveDisplayName,
   formatDashboardDate,
+  formatDashboardTime,
+  formatLoginTime,
   getGreeting,
   type DashboardRange,
 } from '@/lib/dashboard-utils'
 import { loadSettings } from '@/lib/settings'
+import { useAuth } from '@/providers/AuthProvider'
+import { useWorkspace } from '@/providers/WorkspaceProvider'
 
 type WelcomeSectionProps = {
   dueTodayCount: number
@@ -29,7 +33,10 @@ export function WelcomeSection({
   onRangeChange,
   onQuickCreateTask,
 }: WelcomeSectionProps) {
+  const { activeWorkspace, googleUser } = useAuth()
+  const { cloudSyncStatus } = useWorkspace()
   const [profileName, setProfileName] = useState(() => loadSettings().profileName)
+  const [now, setNow] = useState(() => new Date())
 
   useEffect(() => {
     const refresh = () => setProfileName(loadSettings().profileName)
@@ -41,16 +48,49 @@ export function WelcomeSection({
     }
   }, [])
 
-  const firstName = (profileName || DEMO_USER.name).trim().split(' ')[0]
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(new Date()), 30_000)
+    return () => window.clearInterval(timer)
+  }, [])
+
+  const userEmail = googleUser?.email || activeWorkspace?.email || ''
+  const resolvedName = deriveDisplayName(
+    googleUser?.displayName || activeWorkspace?.name || profileName,
+    userEmail,
+  )
+  const firstName = resolvedName.split(' ')[0] || resolvedName
+  const signedInAt = formatLoginTime(activeWorkspace?.lastUnlockedAt)
 
   return (
-    <section className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+    <section className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 shadow-card sm:flex-row sm:items-center sm:justify-between sm:p-5">
       <div className="min-w-0 space-y-1">
-        <p className="text-meta">{formatDashboardDate()}</p>
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="text-[12px] font-medium text-text-secondary">
+            {formatDashboardDate(now)} · {formatDashboardTime(now)}
+          </p>
+          {cloudSyncStatus === 'synced' ? (
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#16A36A]/10 px-2 py-0.5 text-[11px] font-medium text-[#16A36A]">
+              <Cloud className="h-3 w-3" aria-hidden="true" />
+              Cloud synced
+            </span>
+          ) : cloudSyncStatus === 'error' ? (
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#F0A13A]/15 px-2 py-0.5 text-[11px] font-medium text-[#D98218]">
+              <CloudOff className="h-3 w-3" aria-hidden="true" />
+              Offline cache
+            </span>
+          ) : null}
+        </div>
         <h1 className="text-page-title text-foreground sm:text-[1.5rem]">
-          {getGreeting()}, {firstName}
+          {getGreeting(now)}, {firstName}
         </h1>
-        <p className="text-body text-text-secondary">
+        <p className="text-[13px] text-text-secondary">
+          {userEmail ? (
+            <>
+              <span className="font-medium text-foreground">{userEmail}</span>
+              {signedInAt ? ` · Signed in at ${signedInAt}` : ''}
+              {' · '}
+            </>
+          ) : null}
           {dueTodayCount} due today · {openTasksCount} open tasks · {activeProjectsCount} active{' '}
           {activeProjectsCount === 1 ? 'project' : 'projects'}
         </p>
@@ -72,7 +112,7 @@ export function WelcomeSection({
         <Button asChild variant="outline" size="sm">
           <Link to="/my-day">My Day</Link>
         </Button>
-        <Button variant="mint" size="sm" onClick={onQuickCreateTask}>
+        <Button variant="default" size="sm" onClick={onQuickCreateTask}>
           <Plus className="h-4 w-4" />
           New task
         </Button>

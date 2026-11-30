@@ -9,10 +9,16 @@ import {
   type ReactNode,
 } from 'react'
 import { createLocalSnapshot } from '@/lib/backup/backup-service'
+import { isFirebaseConfigured } from '@/lib/firebase'
 import { defaultSettings, saveSettings, type AppSettings } from '@/lib/settings'
 import { EncryptedRepository } from '@/lib/storage/encrypted-repository'
 import { localDb } from '@/lib/storage/local-db'
 import type { EntityType } from '@/lib/storage/types'
+import {
+  fetchAllCloudEntities,
+  pushEntityToCloud,
+  subscribeCloudEntities,
+} from '@/lib/sync/firestore-sync'
 import { createId, todayISO } from '@/lib/workspace-utils'
 import { useAuth } from '@/providers/AuthProvider'
 import type {
@@ -132,6 +138,8 @@ type WorkspaceContextValue = {
   dismissNotification: (id: string) => void
   updatePrivateSettings: (patch: Partial<AppSettings>) => void
   ready: boolean
+  cloudSyncStatus: 'disabled' | 'syncing' | 'synced' | 'error'
+  cloudSyncError: string | null
   replaceWorkspace: (snapshot: WorkspaceSnapshot) => void
   repository: EncryptedRepository | null
   triggerManualSnapshot: () => Promise<void>
@@ -178,6 +186,14 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   }))
   const [lastBackupAt, setLastBackupAt] = useState<string | null>(null)
   const [lastBackupError, setLastBackupError] = useState<string | null>(null)
+  const cloudUid =
+    activeWorkspace?.authProvider === 'google' && isFirebaseConfigured
+      ? (activeWorkspace.firebaseUid ?? null)
+      : null
+  const [cloudSyncStatus, setCloudSyncStatus] = useState<
+    'disabled' | 'syncing' | 'synced' | 'error'
+  >(cloudUid ? 'syncing' : 'disabled')
+  const [cloudSyncError, setCloudSyncError] = useState<string | null>(null)
 
   const [ready, setReady] = useState(false)
   const [hydrated, setHydrated] = useState(false)
@@ -186,6 +202,87 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
 
   const markDirty = useCallback((...types: EntityType[]) => {
     for (const type of types) dirtyTypesRef.current.add(type)
+  }, [])
+
+  const applyEntityToState = useCallback((entityType: EntityType, items: unknown[]) => {
+    switch (entityType) {
+      case 'task':
+        setTasks(items as Task[])
+        break
+      case 'project':
+        setProjects(items as Project[])
+        break
+      case 'inbox':
+        setInbox(items as InboxItem[])
+        break
+      case 'note':
+        setNotes(items as Note[])
+        break
+      case 'client':
+        setClients(items as Client[])
+        break
+      case 'course':
+        setCourses(items as Course[])
+        break
+      case 'skill':
+        setSkills(items as Skill[])
+        break
+      case 'study_session':
+        setStudySessions(items as StudySession[])
+        break
+      case 'goal':
+        setGoals(items as Goal[])
+        break
+      case 'habit':
+        setHabits(items as Habit[])
+        break
+      case 'journal_entry':
+        setJournalEntries(items as JournalEntry[])
+        break
+      case 'calendar_event':
+        setCalendarEvents(items as CalendarEvent[])
+        break
+      case 'learning_resource':
+        setLearningResources(items as LearningResource[])
+        break
+      case 'daily_note': {
+        const notesMap: Record<string, string> = {}
+        for (const row of items as DailyNoteRow[]) {
+          if (row.date) notesMap[row.date] = row.content
+        }
+        setDailyNotes(notesMap)
+        break
+      }
+      case 'time_block': {
+        const blocksMap: Record<string, TimeBlock[]> = {}
+        for (const row of items as TimeBlockRow[]) {
+          const list = blocksMap[row.date] ?? []
+          list.push({ id: row.id, title: row.title, start: row.start, end: row.end, type: row.type })
+          blocksMap[row.date] = list
+        }
+        setTimeBlocks(blocksMap)
+        break
+      }
+      case 'notification_state': {
+        const first = (items as NotificationStateRow[])[0]
+        if (first) {
+          setNotificationState({
+            readIds: first.readIds ?? [],
+            dismissedIds: first.dismissedIds ?? [],
+          })
+        }
+        break
+      }
+      case 'private_settings': {
+        const first = (items as PrivateSettingsRow[])[0]
+        if (first) {
+          const merged = { ...defaultSettings, ...first }
+          setPrivateSettings(merged)
+          saveSettings(merged)
+        }
+        break
+      }
+    }
   }, [])
 
   // Load & decrypt all records for active workspace
@@ -281,6 +378,66 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
           setPrivateSettings(initial)
         }
 
+        if (cloudUid) {
+          setCloudSyncStatus('syncing')
+          try {
+            const cloudEntities = await fetchAllCloudEntities(cloudUid)
+            if (cancelled) return
+
+            const localByType: Record<EntityType, { id: string }[]> = {
+              task: loadedTasks,
+              project: loadedProjects,
+              inbox: loadedInbox,
+              note: loadedNotes,
+              client: loadedClients,
+              course: loadedCourses,
+              skill: loadedSkills,
+              study_session: loadedStudySessions,
+              goal: loadedGoals,
+              habit: loadedHabits,
+              journal_entry: loadedJournal,
+              calendar_event: loadedCalEvents,
+              learning_resource: loadedResources,
+              daily_note: loadedDailyNotes,
+              time_block: loadedTimeBlocks,
+              notification_state: loadedNotif ? [loadedNotif] : [],
+              private_settings: loadedSettings ? [loadedSettings] : [],
+            }
+
+            for (const type of Object.keys(localByType) as EntityType[]) {
+              const cloudItems = cloudEntities[type]
+              if (cloudItems !== undefined) {
+                applyEntityToState(type, cloudItems)
+                await localDb.encrypted_records
+                  .where('[workspaceId+entityType]')
+                  .equals([workspaceId, type])
+                  .delete()
+                if (cloudItems.length > 0) {
+                  await repository.bulkPut(
+                    workspaceId,
+                    type,
+                    cloudItems as { id: string }[],
+                  )
+                }
+              } else if (localByType[type].length > 0) {
+                await pushEntityToCloud(cloudUid, type, localByType[type])
+              }
+            }
+
+            if (!cancelled) {
+              setCloudSyncStatus('synced')
+              setCloudSyncError(null)
+            }
+          } catch (err) {
+            if (!cancelled) {
+              setCloudSyncStatus('error')
+              setCloudSyncError(
+                err instanceof Error ? err.message : 'Cloud sync unavailable',
+              )
+            }
+          }
+        }
+
         setHydrated(true)
       } finally {
         if (!cancelled) setReady(true)
@@ -290,7 +447,56 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true
     }
-  }, [repository, workspaceId, activeWorkspace?.name, activeWorkspace?.email])
+  }, [
+    repository,
+    workspaceId,
+    activeWorkspace?.name,
+    activeWorkspace?.email,
+    cloudUid,
+    applyEntityToState,
+  ])
+
+  // Real-time Firestore listener for updates from other devices
+  useEffect(() => {
+    if (!hydrated || !cloudUid || !repository || !workspaceId) return
+
+    const unsubscribe = subscribeCloudEntities(
+      cloudUid,
+      (entityType, items) => {
+        applyEntityToState(entityType, items)
+        void (async () => {
+          try {
+            await localDb.encrypted_records
+              .where('[workspaceId+entityType]')
+              .equals([workspaceId, entityType])
+              .delete()
+            if (items.length > 0) {
+              await repository.bulkPut(
+                workspaceId,
+                entityType,
+                items as { id: string }[],
+              )
+            }
+            setCloudSyncStatus('synced')
+            setCloudSyncError(null)
+          } catch (err) {
+            setCloudSyncStatus('error')
+            setCloudSyncError(
+              err instanceof Error ? err.message : 'Failed to cache cloud update',
+            )
+          }
+        })()
+      },
+      (err) => {
+        setCloudSyncStatus('error')
+        setCloudSyncError(err.message)
+      },
+    )
+
+    return () => {
+      unsubscribe?.()
+    }
+  }, [hydrated, cloudUid, repository, workspaceId, applyEntityToState])
 
   // Persist dirty entity types to EncryptedRepository + create debounced automatic snapshot
   useEffect(() => {
@@ -304,76 +510,50 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
 
       void (async () => {
         try {
+          const rowsByType: Record<EntityType, { id: string }[]> = {
+            task: tasks,
+            project: projects,
+            inbox,
+            note: notes,
+            client: clients,
+            course: courses,
+            skill: skills,
+            study_session: studySessions,
+            goal: goals,
+            habit: habits,
+            journal_entry: journalEntries,
+            calendar_event: calendarEvents,
+            learning_resource: learningResources,
+            daily_note: Object.entries(dailyNotes)
+              .filter(([, content]) => content.length > 0)
+              .map(([date, content]) => ({ id: date, date, content })),
+            time_block: Object.entries(timeBlocks).flatMap(([date, list]) =>
+              list.map((blk) => ({ ...blk, date })),
+            ),
+            notification_state: [{ id: 'default', ...notificationState }],
+            private_settings: [{ id: 'default', ...privateSettings }],
+          }
+
           for (const type of typesToSync) {
             await localDb.encrypted_records
               .where('[workspaceId+entityType]')
               .equals([workspaceId, type])
               .delete()
 
-            switch (type) {
-              case 'task':
-                await repository.bulkPut(workspaceId, 'task', tasks)
-                break
-              case 'project':
-                await repository.bulkPut(workspaceId, 'project', projects)
-                break
-              case 'inbox':
-                await repository.bulkPut(workspaceId, 'inbox', inbox)
-                break
-              case 'note':
-                await repository.bulkPut(workspaceId, 'note', notes)
-                break
-              case 'client':
-                await repository.bulkPut(workspaceId, 'client', clients)
-                break
-              case 'course':
-                await repository.bulkPut(workspaceId, 'course', courses)
-                break
-              case 'skill':
-                await repository.bulkPut(workspaceId, 'skill', skills)
-                break
-              case 'study_session':
-                await repository.bulkPut(workspaceId, 'study_session', studySessions)
-                break
-              case 'goal':
-                await repository.bulkPut(workspaceId, 'goal', goals)
-                break
-              case 'habit':
-                await repository.bulkPut(workspaceId, 'habit', habits)
-                break
-              case 'journal_entry':
-                await repository.bulkPut(workspaceId, 'journal_entry', journalEntries)
-                break
-              case 'calendar_event':
-                await repository.bulkPut(workspaceId, 'calendar_event', calendarEvents)
-                break
-              case 'learning_resource':
-                await repository.bulkPut(workspaceId, 'learning_resource', learningResources)
-                break
-              case 'daily_note': {
-                const rows: DailyNoteRow[] = Object.entries(dailyNotes)
-                  .filter(([, content]) => content.length > 0)
-                  .map(([date, content]) => ({ id: date, date, content }))
-                await repository.bulkPut(workspaceId, 'daily_note', rows)
-                break
-              }
-              case 'time_block': {
-                const rows: TimeBlockRow[] = Object.entries(timeBlocks).flatMap(([date, list]) =>
-                  list.map((blk) => ({ ...blk, date })),
+            const rows = rowsByType[type]
+            await repository.bulkPut(workspaceId, type, rows)
+
+            if (cloudUid) {
+              try {
+                await pushEntityToCloud(cloudUid, type, rows)
+                setCloudSyncStatus('synced')
+                setCloudSyncError(null)
+              } catch (syncErr) {
+                setCloudSyncStatus('error')
+                setCloudSyncError(
+                  syncErr instanceof Error ? syncErr.message : 'Cloud sync failed',
                 )
-                await repository.bulkPut(workspaceId, 'time_block', rows)
-                break
               }
-              case 'notification_state':
-                await repository.bulkPut(workspaceId, 'notification_state', [
-                  { id: 'default', ...notificationState },
-                ])
-                break
-              case 'private_settings':
-                await repository.bulkPut(workspaceId, 'private_settings', [
-                  { id: 'default', ...privateSettings },
-                ])
-                break
             }
           }
 
@@ -401,6 +581,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     hydrated,
     repository,
     workspaceId,
+    cloudUid,
     activeWorkspace,
     activeKey,
     tasks,
@@ -1212,6 +1393,8 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       dismissNotification,
       updatePrivateSettings,
       ready,
+      cloudSyncStatus,
+      cloudSyncError,
       replaceWorkspace,
       repository,
       triggerManualSnapshot,
@@ -1289,6 +1472,8 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       dismissNotification,
       updatePrivateSettings,
       ready,
+      cloudSyncStatus,
+      cloudSyncError,
       replaceWorkspace,
       repository,
       triggerManualSnapshot,

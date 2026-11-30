@@ -4,7 +4,9 @@ import {
   Briefcase,
   CalendarDays,
   CheckSquare,
+  FolderClosed,
   FolderKanban,
+  HelpCircle,
   Inbox,
   LayoutDashboard,
   NotebookPen,
@@ -29,13 +31,13 @@ export type NavSection = {
 
 export const navigation: NavSection[] = [
   {
-    label: 'Workspace',
+    label: 'Core',
     items: [
       {
-        title: 'Dashboard',
+        title: 'Overview',
         href: '/',
         icon: LayoutDashboard,
-        description: 'Your personal command center overview',
+        description: 'Your personal work-management overview',
       },
       {
         title: 'My Day',
@@ -50,7 +52,7 @@ export const navigation: NavSection[] = [
         description: 'Capture ideas and unprocessed items',
       },
       {
-        title: 'Tasks',
+        title: 'My Tasks',
         href: '/tasks',
         icon: CheckSquare,
         description: 'Manage all your tasks in one place',
@@ -73,28 +75,34 @@ export const navigation: NavSection[] = [
         icon: NotebookPen,
         description: 'Capture thoughts, ideas, and references',
       },
+      {
+        title: 'Files',
+        href: '/files',
+        icon: FolderClosed,
+        description: 'Manage workspace backups, exports, and resources',
+      },
     ],
   },
   {
-    label: 'Life & Growth',
+    label: 'Business & Growth',
     items: [
       {
-        title: 'Business & Clients',
+        title: 'Clients',
         href: '/business',
         icon: Briefcase,
         description: 'Manage clients, leads, and follow-ups',
-      },
-      {
-        title: 'Learning',
-        href: '/learning',
-        icon: BookOpen,
-        description: 'Track skills, courses, and study progress',
       },
       {
         title: 'Goals & Habits',
         href: '/goals',
         icon: Target,
         description: 'Build momentum with goals and habits',
+      },
+      {
+        title: 'Learning',
+        href: '/learning',
+        icon: BookOpen,
+        description: 'Track skills, courses, and study progress',
       },
       {
         title: 'Work Journal',
@@ -105,10 +113,10 @@ export const navigation: NavSection[] = [
     ],
   },
   {
-    label: 'Insights & Settings',
+    label: 'Insights & System',
     items: [
       {
-        title: 'Analytics',
+        title: 'Reports',
         href: '/analytics',
         icon: BarChart3,
         description: 'Understand your productivity patterns',
@@ -118,6 +126,12 @@ export const navigation: NavSection[] = [
         href: '/settings',
         icon: Settings,
         description: 'Customize your MyWorkHub experience',
+      },
+      {
+        title: 'Help',
+        href: '/help',
+        icon: HelpCircle,
+        description: 'Keyboard shortcuts, sync status, and workspace guide',
       },
     ],
   },

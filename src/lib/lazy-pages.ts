@@ -32,6 +32,8 @@ export const LearningPage = lazyNamed(() => import('@/pages/Learning'), 'Learnin
 export const GoalsHabitsPage = lazyNamed(() => import('@/pages/GoalsHabits'), 'GoalsHabitsPage')
 export const WorkJournalPage = lazyNamed(() => import('@/pages/WorkJournal'), 'WorkJournalPage')
 export const AnalyticsPage = lazyNamed(() => import('@/pages/Analytics'), 'AnalyticsPage')
+export const FilesPage = lazyNamed(() => import('@/pages/Files'), 'FilesPage')
+export const HelpPage = lazyNamed(() => import('@/pages/Help'), 'HelpPage')
 export const SettingsPage = lazyNamed(() => import('@/pages/Settings'), 'SettingsPage')
 
 /** Prefetch map for hover-intent navigation (keeps first paint small, nav instant after). */
@@ -48,6 +50,8 @@ export const pagePrefetchers: Record<string, () => void> = {
   '/goals': () => void import('@/pages/GoalsHabits'),
   '/journal': () => void import('@/pages/WorkJournal'),
   '/analytics': () => void import('@/pages/Analytics'),
+  '/files': () => void import('@/pages/Files'),
+  '/help': () => void import('@/pages/Help'),
   '/settings': () => void import('@/pages/Settings'),
 }
 

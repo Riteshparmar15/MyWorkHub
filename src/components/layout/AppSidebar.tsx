@@ -2,7 +2,7 @@ import { PanelLeftClose, PanelLeftOpen, Settings } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import { Logo } from '@/components/common/Logo'
-import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import {
@@ -45,11 +45,11 @@ function NavItemLink({
       onFocus={() => prefetchRoute(item.href)}
       className={({ isActive }) =>
         cn(
-          'group relative flex items-center gap-2.5 rounded-md px-2 py-[7px] text-[13px] font-medium transition-ui',
+          'group relative flex items-center gap-2.5 rounded-md px-2.5 py-[7px] text-[13px] font-medium transition-ui',
           isCollapsed && 'justify-center px-0',
           isActive
-            ? 'bg-nav-active font-semibold text-sidebar-accent-foreground'
-            : 'text-muted-foreground hover:bg-hover hover:text-foreground',
+            ? 'bg-white/12 font-semibold text-white'
+            : 'text-slate-300/85 hover:bg-white/[0.06] hover:text-white',
         )
       }
     >
@@ -57,14 +57,14 @@ function NavItemLink({
         <>
           {isActive ? (
             <span
-              className="absolute inset-y-1.5 left-0 w-[2px] rounded-full bg-brand-blue"
+              className="absolute inset-y-1.5 left-0 w-[3px] rounded-full bg-[#6D83F2]"
               aria-hidden="true"
             />
           ) : null}
           <Icon
             className={cn(
-              'h-4 w-4 shrink-0',
-              isActive ? 'text-brand-blue' : 'text-muted-foreground group-hover:text-foreground',
+              'h-4 w-4 shrink-0 transition-colors',
+              isActive ? 'text-[#8EA1FF]' : 'text-slate-400 group-hover:text-slate-100',
             )}
             strokeWidth={1.75}
           />
@@ -112,23 +112,23 @@ export function AppSidebar({ variant = 'desktop', onNavigate }: AppSidebarProps)
   return (
     <aside
       className={cn(
-        'flex h-full flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground',
+        'flex h-full flex-col border-r border-[#24324D] bg-[#172238] text-slate-200',
         variant === 'desktop' && 'relative',
       )}
       aria-label="Primary navigation"
     >
       <div
         className={cn(
-          'flex h-14 shrink-0 items-center gap-2 border-b border-sidebar-border px-3',
+          'flex h-14 shrink-0 items-center gap-2 border-b border-[#24324D] px-3',
           isCollapsed && 'justify-center px-2',
         )}
       >
-        <Logo collapsed={isCollapsed} />
+        <Logo collapsed={isCollapsed} variant="sidebar" />
         {variant === 'desktop' && !isCollapsed ? (
           <Button
             variant="ghost"
             size="icon-sm"
-            className="ml-auto text-muted-foreground"
+            className="ml-auto text-slate-400 hover:bg-white/10 hover:text-white"
             onClick={toggleCollapsed}
             aria-label="Collapse sidebar"
           >
@@ -139,7 +139,7 @@ export function AppSidebar({ variant = 'desktop', onNavigate }: AppSidebarProps)
           <Button
             variant="ghost"
             size="icon-sm"
-            className="absolute -right-3.5 top-3.5 z-10 h-7 w-7 rounded-md border border-border bg-card text-muted-foreground shadow-card"
+            className="absolute -right-3.5 top-3.5 z-10 h-7 w-7 rounded-md border border-border bg-card text-foreground shadow-card hover:bg-hover"
             onClick={toggleCollapsed}
             aria-label="Expand sidebar"
           >
@@ -149,13 +149,15 @@ export function AppSidebar({ variant = 'desktop', onNavigate }: AppSidebarProps)
       </div>
 
       <ScrollArea className="flex-1 px-2 py-3">
-        <nav className="space-y-5">
+        <nav className="space-y-4">
           {navigation.map((section) => (
             <div key={section.label}>
               {!isCollapsed ? (
-                <p className="text-label mb-1.5 px-2">{section.label}</p>
+                <p className="mb-1.5 px-2.5 text-[11px] font-medium uppercase tracking-wider text-slate-400/75">
+                  {section.label}
+                </p>
               ) : (
-                <div className="mx-auto mb-1.5 h-px w-4 bg-sidebar-border" aria-hidden="true" />
+                <div className="mx-auto mb-1.5 h-px w-4 bg-[#24324D]" aria-hidden="true" />
               )}
               <ul className="space-y-0.5">
                 {section.items.map((item) => (
@@ -172,7 +174,7 @@ export function AppSidebar({ variant = 'desktop', onNavigate }: AppSidebarProps)
         </nav>
       </ScrollArea>
 
-      <div className={cn('shrink-0 border-t border-sidebar-border p-2', isCollapsed && 'px-1.5')}>
+      <div className={cn('shrink-0 border-t border-[#24324D] p-2', isCollapsed && 'px-1.5')}>
         <button
           type="button"
           onClick={() => {
@@ -180,27 +182,30 @@ export function AppSidebar({ variant = 'desktop', onNavigate }: AppSidebarProps)
             navigate('/settings')
           }}
           className={cn(
-            'flex w-full items-center gap-2.5 rounded-md px-2 py-2 text-left transition-ui hover:bg-hover',
+            'flex w-full items-center gap-2.5 rounded-md px-2 py-2 text-left transition-ui hover:bg-white/[0.06]',
             isCollapsed && 'justify-center px-0',
           )}
         >
-          <Avatar className="h-7 w-7">
-            <AvatarFallback className="text-[10px] font-medium">
+          <Avatar className="h-7 w-7 border border-white/15">
+            {activeWorkspace?.photoURL ? (
+              <AvatarImage src={activeWorkspace.photoURL} alt={activeWorkspace.name} />
+            ) : null}
+            <AvatarFallback className="bg-[#4057C8] text-[10px] font-semibold text-white">
               {initialsFromName(activeWorkspace?.name || profile.profileName) || 'MW'}
             </AvatarFallback>
           </Avatar>
           {!isCollapsed ? (
             <div className="min-w-0 flex-1">
-              <p className="truncate text-[13px] font-medium text-foreground">
+              <p className="truncate text-[13px] font-medium text-white">
                 {activeWorkspace?.name || profile.profileName}
               </p>
-              <p className="truncate text-[11px] text-muted-foreground">
+              <p className="truncate text-[11px] text-slate-400">
                 {activeWorkspace?.email || profile.profileRole}
               </p>
             </div>
           ) : null}
           {!isCollapsed ? (
-            <Settings className="h-3.5 w-3.5 shrink-0 text-muted-foreground" strokeWidth={1.75} />
+            <Settings className="h-3.5 w-3.5 shrink-0 text-slate-400" strokeWidth={1.75} />
           ) : null}
         </button>
       </div>

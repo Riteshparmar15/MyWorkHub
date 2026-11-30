@@ -27,11 +27,43 @@ export function getGreeting(date = new Date()) {
 }
 
 export function formatDashboardDate(date = new Date()) {
-  return new Intl.DateTimeFormat('en-IN', {
+  return new Intl.DateTimeFormat(undefined, {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
+    year: 'numeric',
   }).format(date)
+}
+
+export function formatDashboardTime(date = new Date()) {
+  return new Intl.DateTimeFormat(undefined, {
+    hour: 'numeric',
+    minute: '2-digit',
+  }).format(date)
+}
+
+export function formatLoginTime(iso?: string | null) {
+  if (!iso) return null
+  const parsed = new Date(iso)
+  if (Number.isNaN(parsed.getTime())) return null
+  return new Intl.DateTimeFormat(undefined, {
+    hour: 'numeric',
+    minute: '2-digit',
+  }).format(parsed)
+}
+
+export function deriveDisplayName(name?: string | null, email?: string | null): string {
+  const trimmedName = name?.trim()
+  if (trimmedName) return trimmedName
+
+  const localPart = email?.split('@')[0]?.trim()
+  if (!localPart) return 'there'
+
+  return localPart
+    .split(/[._-]+/)
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1).toLowerCase())
+    .join(' ')
 }
 
 export function formatRelativeTime(iso: string) {

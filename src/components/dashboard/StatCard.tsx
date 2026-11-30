@@ -12,10 +12,10 @@ type StatCardProps = {
 }
 
 const toneClasses = {
-  default: 'bg-soft text-brand-midnight dark:text-brand-blue',
-  mint: 'bg-[color-mix(in_srgb,var(--brand-teal)_15%,transparent)] text-success',
-  warning: 'bg-[color-mix(in_srgb,var(--warning)_15%,transparent)] text-warning',
-  info: 'bg-[color-mix(in_srgb,var(--info)_15%,transparent)] text-info',
+  default: 'bg-[#4057C8]/10 text-[#4057C8] dark:bg-[#6D83F2]/15 dark:text-[#8EA1FF]',
+  mint: 'bg-[#16A36A]/10 text-[#16A36A] dark:bg-[#16A36A]/15 dark:text-[#34D399]',
+  warning: 'bg-[#F0A13A]/12 text-[#D98218] dark:bg-[#F0A13A]/15 dark:text-[#F0A13A]',
+  info: 'bg-[#4057C8]/10 text-[#4057C8] dark:bg-[#6D83F2]/15 dark:text-[#8EA1FF]',
 } as const
 
 export function StatCard({
@@ -29,20 +29,22 @@ export function StatCard({
   return (
     <Link
       to={href}
-      className="group flex items-center justify-between gap-3 rounded-lg border border-border bg-card p-4 shadow-card transition-ui hover:border-brand-blue/30 hover:bg-surface-secondary"
+      className="group flex items-center justify-between gap-3 rounded-xl border border-border bg-card p-4 shadow-card transition-ui hover:-translate-y-0.5 hover:border-primary/35 hover:shadow-elevated"
     >
       <div className="min-w-0">
-        <p className="text-meta">{label}</p>
-        <p className="mt-1 text-2xl font-semibold tracking-tight text-foreground">{value}</p>
+        <p className="text-[12px] font-medium text-text-secondary">{label}</p>
+        <p className="mt-1.5 text-2xl font-semibold tracking-tight text-foreground tabular-nums">
+          {value}
+        </p>
         <p className="mt-1 truncate text-[12px] text-text-muted">{helper}</p>
       </div>
       <div
         className={cn(
-          'flex h-9 w-9 shrink-0 items-center justify-center rounded-md transition-ui group-hover:scale-105',
+          'flex h-10 w-10 shrink-0 items-center justify-center rounded-lg transition-ui group-hover:scale-105',
           toneClasses[tone],
         )}
       >
-        <Icon className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+        <Icon className="h-4.5 w-4.5" strokeWidth={1.85} aria-hidden="true" />
       </div>
     </Link>
   )

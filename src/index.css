@@ -53,61 +53,61 @@
   --radius-2xl: var(--radius-xl-token);
 }
 
-/* ── Light theme — MyWorkHub Atlantic Ink & Warm Chalk ─────── */
+/* ── Light theme — MyWorkHub Professional SaaS ────────────── */
 :root {
   /* Brand */
-  --brand-midnight: #182a3a; /* Atlantic Ink */
-  --brand-blue: #426b9a; /* Cobalt Blue */
-  --brand-teal: #d8795b; /* Persimmon */
-  --brand-persimmon: #d8795b;
-  --brand-slate: #8795a2; /* Harbor Slate */
-  --brand-mist: #dce5ec; /* Mist Blue */
+  --brand-midnight: #172238; /* Deep Navy Sidebar */
+  --brand-blue: #4057c8; /* Primary Indigo */
+  --brand-teal: #4057c8; /* Primary CTA */
+  --brand-persimmon: #4057c8;
+  --brand-slate: #64748b;
+  --brand-mist: #eef2ff;
 
   /* Surfaces */
-  --background: #f4f1e9; /* Warm Chalk */
-  --sidebar: #ebe7dd;
+  --background: #f5f7fb;
+  --sidebar: #172238;
   --card: #ffffff;
   --surface: #ffffff;
-  --surface-secondary: #f9f7f2;
+  --surface-secondary: #f8fafd;
   --elevated: #ffffff;
   --popover: #ffffff;
-  --muted: #ebe7dd;
-  --soft: #dce5ec; /* Mist Blue */
-  --hover: #e4e9ee;
-  --nav-active: #dce5ec;
-  --accent: #dce5ec;
+  --muted: #eef1f7;
+  --soft: #eef2ff;
+  --hover: #f1f4fa;
+  --nav-active: rgba(255, 255, 255, 0.11);
+  --accent: #eef2ff;
 
   /* Text */
-  --foreground: #182a3a; /* Atlantic Ink */
-  --card-foreground: #182a3a;
-  --popover-foreground: #182a3a;
-  --text-secondary: #4c5d6d;
-  --text-muted: #8795a2; /* Harbor Slate */
-  --muted-foreground: #5a6a79;
-  --sidebar-foreground: #182a3a;
+  --foreground: #0f172a;
+  --card-foreground: #0f172a;
+  --popover-foreground: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+  --muted-foreground: #64748b;
+  --sidebar-foreground: #e2e8f0;
 
   /* Actions */
-  --primary: #182a3a; /* Atlantic Ink */
+  --primary: #4057c8;
   --primary-foreground: #ffffff;
-  --secondary: #426b9a; /* Cobalt Blue */
+  --secondary: #4057c8;
   --secondary-foreground: #ffffff;
-  --accent-foreground: #182a3a;
-  --mint: #d8795b; /* Persimmon */
+  --accent-foreground: #1e293b;
+  --mint: #4057c8;
 
   /* Functional */
-  --success: #4e8668;
-  --warning: #bd914b;
-  --danger: #b85e58;
-  --info: #63879a;
-  --destructive: #b85e58;
+  --success: #16a36a;
+  --warning: #f0a13a;
+  --danger: #dc2626;
+  --info: #4057c8;
+  --destructive: #dc2626;
 
   /* Chrome */
-  --border: #ddd8cc;
-  --input: #d5d0c4;
-  --ring: #426b9a;
-  --sidebar-border: #ddd8cc;
-  --sidebar-accent: #dce5ec;
-  --sidebar-accent-foreground: #182a3a;
+  --border: #e2e8f0;
+  --input: #cbd5e1;
+  --ring: #4057c8;
+  --sidebar-border: #24324d;
+  --sidebar-accent: rgba(255, 255, 255, 0.11);
+  --sidebar-accent-foreground: #ffffff;
 
   /* Spacing & density scale (4px base) */
   --space-1: 0.25rem;
@@ -119,22 +119,22 @@
   --space-8: 2rem;
   --space-10: 2.5rem;
   --space-12: 3rem;
-  --content-padding: 1.5rem; /* 24px desktop */
-  --card-padding: 1.125rem; /* 18px */
-  --gap-standard: 1rem; /* 16px */
-  --control-height: 2.5rem; /* 40px */
-  --control-height-sm: 2.25rem; /* 36px */
+  --content-padding: 1.5rem;
+  --card-padding: 1.25rem;
+  --gap-standard: 1rem;
+  --control-height: 2.5rem;
+  --control-height-sm: 2.25rem;
 
   /* Radius standards */
-  --radius-sm-token: 0.375rem; /* 6px — chips, badges */
-  --radius-md-token: 0.5rem; /* 8px — controls, nav items */
-  --radius-lg-token: 0.625rem; /* 10px — panels, dialogs */
-  --radius-xl-token: 0.75rem; /* 12px — rare large surfaces */
+  --radius-sm-token: 0.375rem;
+  --radius-md-token: 0.5rem;
+  --radius-lg-token: 0.625rem;
+  --radius-xl-token: 0.75rem;
 
   /* Elevation */
-  --shadow-card: 0 1px 2px rgba(37, 45, 54, 0.04);
-  --shadow-elevated: 0 4px 14px rgba(37, 45, 54, 0.08);
-  --shadow-dialog: 0 12px 32px rgba(37, 45, 54, 0.14);
+  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(15, 23, 42, 0.02);
+  --shadow-elevated: 0 6px 18px rgba(15, 23, 42, 0.08);
+  --shadow-dialog: 0 14px 36px rgba(15, 23, 42, 0.14);
 
   /* Motion */
   --duration-fast: 140ms;
@@ -146,57 +146,57 @@
 
 /* ── Dark theme ──────────────────────────────────────────── */
 .dark {
-  --brand-midnight: #dce5ec;
-  --brand-blue: #6f98c7;
-  --brand-teal: #e0896d;
-  --brand-persimmon: #e0896d;
-  --brand-slate: #8795a2;
-  --brand-mist: #dce5ec;
+  --brand-midnight: #e2e8f0;
+  --brand-blue: #6d83f2;
+  --brand-teal: #5b72e4;
+  --brand-persimmon: #5b72e4;
+  --brand-slate: #94a3b8;
+  --brand-mist: #1e293b;
 
-  --background: #111a24;
-  --sidebar: #15212e;
-  --card: #182a3a; /* Atlantic Ink */
-  --surface: #182a3a;
-  --surface-secondary: #1e3346;
-  --elevated: #22384c;
-  --popover: #182a3a;
-  --muted: #1e3346;
-  --soft: #22384c;
-  --hover: #284056;
-  --nav-active: #22384c;
-  --accent: #22384c;
+  --background: #0b1120;
+  --sidebar: #172238;
+  --card: #131c2e;
+  --surface: #131c2e;
+  --surface-secondary: #19243a;
+  --elevated: #1e2b45;
+  --popover: #131c2e;
+  --muted: #19243a;
+  --soft: #1e2b45;
+  --hover: #1e2b45;
+  --nav-active: rgba(255, 255, 255, 0.11);
+  --accent: #1e2b45;
 
-  --foreground: #f4f1e9; /* Warm Chalk */
-  --card-foreground: #f4f1e9;
-  --popover-foreground: #f4f1e9;
-  --text-secondary: #b9c5d1;
-  --text-muted: #8795a2; /* Harbor Slate */
-  --muted-foreground: #b9c5d1;
-  --sidebar-foreground: #f4f1e9;
+  --foreground: #f1f5f9;
+  --card-foreground: #f1f5f9;
+  --popover-foreground: #f1f5f9;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+  --muted-foreground: #94a3b8;
+  --sidebar-foreground: #e2e8f0;
 
-  --primary: #e0896d; /* Persimmon */
-  --primary-foreground: #111a24;
-  --secondary: #6f98c7; /* Cobalt Blue */
-  --secondary-foreground: #111a24;
-  --accent-foreground: #dce5ec;
-  --mint: #e0896d;
+  --primary: #5b72e4;
+  --primary-foreground: #ffffff;
+  --secondary: #6d83f2;
+  --secondary-foreground: #ffffff;
+  --accent-foreground: #f1f5f9;
+  --mint: #5b72e4;
 
-  --success: #5ea37c;
-  --warning: #cfa25a;
-  --danger: #cf726c;
-  --info: #789eb3;
-  --destructive: #cf726c;
+  --success: #16a36a;
+  --warning: #f0a13a;
+  --danger: #ef4444;
+  --info: #6d83f2;
+  --destructive: #ef4444;
 
-  --border: #2a3f53;
-  --input: #2a3f53;
-  --ring: #6f98c7;
-  --sidebar-border: #2a3f53;
-  --sidebar-accent: #22384c;
-  --sidebar-accent-foreground: #f4f1e9;
+  --border: #233048;
+  --input: #2b3a55;
+  --ring: #6d83f2;
+  --sidebar-border: #24324d;
+  --sidebar-accent: rgba(255, 255, 255, 0.11);
+  --sidebar-accent-foreground: #ffffff;
 
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.28);
-  --shadow-elevated: 0 8px 20px rgba(0, 0, 0, 0.4);
-  --shadow-dialog: 0 16px 40px rgba(0, 0, 0, 0.55);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-elevated: 0 8px 20px rgba(0, 0, 0, 0.42);
+  --shadow-dialog: 0 16px 40px rgba(0, 0, 0, 0.58);
 }
 
 @layer base {

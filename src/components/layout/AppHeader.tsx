@@ -1,4 +1,4 @@
-import { BarChart3, ChevronRight, Database, Lock, Menu, Search, User, Users } from 'lucide-react'
+import { BarChart3, ChevronRight, Database, Lock, LogOut, Menu, Search, User, Users } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { ThemeToggle } from '@/components/common/ThemeToggle'
@@ -6,7 +6,7 @@ import { NotificationPanel } from '@/components/layout/NotificationPanel'
 import { QuickCreateMenu } from '@/components/layout/QuickCreateMenu'
 import { SearchCommand, SearchTrigger } from '@/components/layout/SearchCommand'
 import { ShortcutsHelp } from '@/components/layout/ShortcutsHelp'
-import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -44,7 +44,7 @@ function breadcrumbFor(pathname: string) {
 export function AppHeader() {
   const location = useLocation()
   const navigate = useNavigate()
-  const { activeWorkspace, workspaces, lockWorkspace, switchWorkspace } = useAuth()
+  const { activeWorkspace, workspaces, lockWorkspace, signOutGoogle, switchWorkspace } = useAuth()
   const page = getPageMeta(location.pathname)
   const crumbs = breadcrumbFor(location.pathname)
   const { setMobileOpen } = useSidebar()
@@ -141,6 +141,9 @@ export function AppHeader() {
                   aria-label="User menu"
                 >
                   <Avatar className="h-7 w-7">
+                    {activeWorkspace?.photoURL ? (
+                      <AvatarImage src={activeWorkspace.photoURL} alt={activeWorkspace.name} />
+                    ) : null}
                     <AvatarFallback className="text-[10px] font-medium">
                       {initialsFromName(activeWorkspace?.name || profile.profileName) || 'MW'}
                     </AvatarFallback>
@@ -180,6 +183,12 @@ export function AppHeader() {
                   <Lock className="text-muted-foreground" />
                   Lock workspace
                 </DropdownMenuItem>
+                {activeWorkspace?.authProvider === 'google' ? (
+                  <DropdownMenuItem onClick={() => void signOutGoogle()}>
+                    <LogOut className="text-muted-foreground" />
+                    Sign out of Google
+                  </DropdownMenuItem>
+                ) : null}
               </DropdownMenuContent>
             </DropdownMenu>
           </div>

@@ -10,7 +10,9 @@ import {
   BusinessClientsPage,
   CalendarPage,
   DashboardPage,
+  FilesPage,
   GoalsHabitsPage,
+  HelpPage,
   InboxPage,
   LearningPage,
   MyDayPage,
@@ -63,6 +65,8 @@ function AuthenticatedShell() {
             <Route path="goals" element={<LazyPage><GoalsHabitsPage /></LazyPage>} />
             <Route path="journal" element={<LazyPage><WorkJournalPage /></LazyPage>} />
             <Route path="analytics" element={<LazyPage><AnalyticsPage /></LazyPage>} />
+            <Route path="files" element={<LazyPage><FilesPage /></LazyPage>} />
+            <Route path="help" element={<LazyPage><HelpPage /></LazyPage>} />
             <Route path="settings" element={<LazyPage><SettingsPage /></LazyPage>} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>

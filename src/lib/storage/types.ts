@@ -30,10 +30,16 @@ export type EncryptedPayload = {
   ciphertextB64: string
 }
 
+export type WorkspaceAuthProvider = 'local' | 'google'
+
 export type WorkspaceMetadata = {
   id: string
   name: string
   email: string
+  authProvider?: WorkspaceAuthProvider
+  firebaseUid?: string
+  photoURL?: string | null
+  localUnlockSecret?: string
   kdf: KdfParameters
   cryptoVersion: number
   verificationRecord: EncryptedPayload

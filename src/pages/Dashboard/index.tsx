@@ -1,15 +1,16 @@
-import { CalendarClock, CheckCircle2, FolderKanban, SunMedium } from 'lucide-react'
+import { motion, useReducedMotion } from 'framer-motion'
+import { CalendarClock, CheckCircle2, Clock3, ListTodo } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { ConfirmationDialog } from '@/components/common/ConfirmationDialog'
+import { PageSkeleton } from '@/components/common/LoadingSkeleton'
 import { GoalsHabitsSummary } from '@/components/dashboard/GoalsHabitsSummary'
 import { LearningSnapshot } from '@/components/dashboard/LearningSnapshot'
-import { PriorityTasks } from '@/components/dashboard/PriorityTasks'
+import { MyTasksPanel } from '@/components/dashboard/MyTasksPanel'
 import { ProjectProgress } from '@/components/dashboard/ProjectProgress'
 import { QuickNotes } from '@/components/dashboard/QuickNotes'
 import { RecentActivity } from '@/components/dashboard/RecentActivity'
 import { StatCard } from '@/components/dashboard/StatCard'
-import { TodayFocus } from '@/components/dashboard/TodayFocus'
 import { UpcomingDeadlines } from '@/components/dashboard/UpcomingDeadlines'
 import { WelcomeSection } from '@/components/dashboard/WelcomeSection'
 import { TaskDetailPanel } from '@/components/tasks/TaskDetailPanel'
@@ -21,12 +22,13 @@ import {
   isTimestampInPastRange,
   type DashboardRange,
 } from '@/lib/dashboard-utils'
-import { isSameDay, priorityRank, todayISO } from '@/lib/workspace-utils'
+import { todayISO } from '@/lib/workspace-utils'
 import { useWorkspace } from '@/providers/WorkspaceProvider'
 import type { Task } from '@/types'
 
 export function DashboardPage() {
   const {
+    ready,
     tasks,
     projects,
     notes,
@@ -43,6 +45,7 @@ export function DashboardPage() {
     toggleHabitDate,
   } = useWorkspace()
 
+  const shouldReduceMotion = useReducedMotion()
   const [range, setRange] = useState<DashboardRange>('week')
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null)
   const [detailOpen, setDetailOpen] = useState(false)
@@ -56,21 +59,19 @@ export function DashboardPage() {
     [tasks, selectedTaskId],
   )
 
-  const openTasks = useMemo(
-    () => tasks.filter((task) => task.status !== 'completed' && task.status !== 'archived'),
+  const nonArchivedTasks = useMemo(
+    () => tasks.filter((task) => task.status !== 'archived'),
     [tasks],
   )
 
-  const todayTasks = useMemo(
-    () =>
-      tasks
-        .filter(
-          (task) =>
-            task.status !== 'archived' &&
-            (task.myDay || isSameDay(task.dueDate, today) || isSameDay(task.startDate, today)),
-        )
-        .sort((a, b) => priorityRank(a.priority) - priorityRank(b.priority)),
-    [tasks, today],
+  const openTasks = useMemo(
+    () => nonArchivedTasks.filter((task) => task.status !== 'completed'),
+    [nonArchivedTasks],
+  )
+
+  const inProgressTasks = useMemo(
+    () => nonArchivedTasks.filter((task) => task.status === 'in_progress'),
+    [nonArchivedTasks],
   )
 
   const dueTodayCount = useMemo(
@@ -85,23 +86,15 @@ export function DashboardPage() {
 
   const completedInRange = useMemo(
     () =>
-      tasks.filter(
+      nonArchivedTasks.filter(
         (task) => task.status === 'completed' && isTimestampInPastRange(task.updatedAt, range),
       ),
-    [tasks, range],
+    [nonArchivedTasks, range],
   )
 
   const activeProjects = useMemo(
     () => projects.filter((project) => project.status === 'active'),
     [projects],
-  )
-
-  const priorityTasks = useMemo(
-    () =>
-      openTasks
-        .filter((task) => task.priority === 'urgent' || task.priority === 'high')
-        .sort((a, b) => priorityRank(a.priority) - priorityRank(b.priority)),
-    [openTasks],
   )
 
   const upcomingDeadlines = useMemo(
@@ -139,6 +132,18 @@ export function DashboardPage() {
     }
   }
 
+  if (!ready) {
+    return <PageSkeleton />
+  }
+
+  const fadeProps = shouldReduceMotion
+    ? {}
+    : {
+        initial: { opacity: 0, y: 6 },
+        animate: { opacity: 1, y: 0 },
+        transition: { duration: 0.16, ease: [0.16, 1, 0.3, 1] as const },
+      }
+
   return (
     <div className="mx-auto w-full max-w-[1440px] space-y-4 sm:space-y-5">
       <WelcomeSection
@@ -153,17 +158,25 @@ export function DashboardPage() {
         }}
       />
 
-      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <motion.section {...fadeProps} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
-          label="Tasks due today"
-          value={dueTodayCount}
-          helper={overdueCount > 0 ? `${overdueCount} overdue` : 'No overdue tasks'}
-          href="/my-day"
-          icon={SunMedium}
-          tone={overdueCount > 0 ? 'warning' : 'default'}
+          label="Total Tasks"
+          value={nonArchivedTasks.length}
+          helper={`${openTasks.length} open · ${activeProjects.length} active projects`}
+          href="/tasks"
+          icon={ListTodo}
+          tone="default"
         />
         <StatCard
-          label="Tasks completed"
+          label="Tasks In Progress"
+          value={inProgressTasks.length}
+          helper={`${dueTodayCount} due today`}
+          href="/tasks"
+          icon={Clock3}
+          tone="info"
+        />
+        <StatCard
+          label="Completed Tasks"
           value={completedInRange.length}
           helper={DASHBOARD_RANGE_LABELS[range]}
           href="/tasks"
@@ -171,26 +184,18 @@ export function DashboardPage() {
           tone="mint"
         />
         <StatCard
-          label="Active projects"
-          value={activeProjects.length}
-          helper={`${projects.length} total in workspace`}
-          href="/projects"
-          icon={FolderKanban}
-          tone="info"
-        />
-        <StatCard
-          label="Upcoming deadlines"
+          label="Upcoming Deadlines"
           value={upcomingDeadlines.length}
-          helper={DASHBOARD_RANGE_LABELS[range]}
+          helper={overdueCount > 0 ? `${overdueCount} overdue` : DASHBOARD_RANGE_LABELS[range]}
           href="/calendar"
           icon={CalendarClock}
-          tone="default"
+          tone={overdueCount > 0 ? 'warning' : 'default'}
         />
-      </section>
+      </motion.section>
 
-      <section className="grid gap-4 lg:grid-cols-[1.35fr_1fr]">
-        <TodayFocus
-          tasks={todayTasks}
+      <motion.section {...fadeProps} className="grid gap-4 lg:grid-cols-[1.35fr_1fr]">
+        <MyTasksPanel
+          tasks={tasks}
           projects={projects}
           onToggleComplete={handleToggleTask}
           onOpenTask={handleOpenTask}
@@ -200,20 +205,14 @@ export function DashboardPage() {
           }}
         />
         <UpcomingDeadlines items={upcomingDeadlines} onOpenTaskId={handleOpenTaskId} />
-      </section>
+      </motion.section>
 
-      <section className="grid gap-4 lg:grid-cols-3">
-        <PriorityTasks
-          tasks={priorityTasks}
-          projects={projects}
-          onToggleComplete={handleToggleTask}
-          onOpenTask={handleOpenTask}
-        />
+      <motion.section {...fadeProps} className="grid gap-4 lg:grid-cols-2">
         <ProjectProgress projects={projects} tasks={tasks} />
         <RecentActivity items={recentActivity} />
-      </section>
+      </motion.section>
 
-      <section className="grid gap-4 lg:grid-cols-3">
+      <motion.section {...fadeProps} className="grid gap-4 lg:grid-cols-3">
         <GoalsHabitsSummary
           goals={goals}
           habits={habits}
@@ -224,7 +223,7 @@ export function DashboardPage() {
         />
         <LearningSnapshot courses={courses} studySessions={studySessions} />
         <QuickNotes notes={notes} />
-      </section>
+      </motion.section>
 
       <TaskDetailPanel
         task={selectedTask}

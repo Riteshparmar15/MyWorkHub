@@ -1,4 +1,12 @@
 import {
+  getRedirectResult,
+  onAuthStateChanged,
+  signInWithPopup,
+  signInWithRedirect,
+  signOut,
+  type User,
+} from 'firebase/auth'
+import {
   createContext,
   useCallback,
   useContext,
@@ -8,6 +16,7 @@ import {
   useState,
   type ReactNode,
 } from 'react'
+import { createGoogleProvider, getFirebaseAuth, isFirebaseConfigured } from '@/lib/firebase'
 import { rotateWorkspacePassphrase } from '@/lib/crypto/passphrase-rotation'
 import {
   CURRENT_CRYPTO_VERSION,
@@ -47,6 +56,21 @@ export class WorkspaceNotFoundError extends Error {
   }
 }
 
+export class FirebaseNotConfiguredError extends Error {
+  constructor() {
+    super(
+      'Firebase is not configured yet. Add your VITE_FIREBASE_* keys to .env.local to enable Google Sign-In.',
+    )
+    this.name = 'FirebaseNotConfiguredError'
+  }
+}
+
+function generateLocalUnlockSecret(): string {
+  const bytes = new Uint8Array(32)
+  crypto.getRandomValues(bytes)
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
+}
+
 type CreateWorkspaceInput = {
   name: string
   email: string
@@ -56,6 +80,8 @@ type CreateWorkspaceInput = {
 
 type AuthContextValue = {
   loading: boolean
+  firebaseConfigured: boolean
+  googleUser: User | null
   workspaces: WorkspaceMetadata[]
   selectedWorkspaceId: string | null
   activeWorkspace: WorkspaceMetadata | null
@@ -67,6 +93,8 @@ type AuthContextValue = {
   createWorkspace: (input: CreateWorkspaceInput) => Promise<WorkspaceMetadata>
   unlockWorkspace: (workspaceId: string, passphrase: string) => Promise<boolean>
   unlockWorkspaceByEmail: (email: string, passphrase: string) => Promise<boolean>
+  signInWithGoogle: (migrateLegacy?: boolean) => Promise<void>
+  signOutGoogle: () => Promise<void>
   lockWorkspace: () => void
   switchWorkspace: (workspaceId?: string) => void
   updateWorkspaceMetadata: (patch: Partial<WorkspaceMetadata>) => Promise<void>
@@ -79,12 +107,14 @@ const AuthContext = createContext<AuthContextValue | null>(null)
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true)
+  const [googleUser, setGoogleUser] = useState<User | null>(null)
   const [workspaces, setWorkspaces] = useState<WorkspaceMetadata[]>([])
   const [selectedWorkspaceId, setSelectedWorkspaceId] = useState<string | null>(null)
   const [activeWorkspace, setActiveWorkspace] = useState<WorkspaceMetadata | null>(null)
   const [activeKey, setActiveKey] = useState<CryptoKey | null>(null)
 
   const lastActivityRef = useRef<number>(Date.now())
+  const manuallyLockedRef = useRef(false)
 
   const refreshWorkspaces = useCallback(async () => {
     const list = await workspaceStore.listWorkspaces()
@@ -92,8 +122,117 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return list
   }, [])
 
+  const unlockOrCreateGoogleWorkspace = useCallback(
+    async (user: User, migrateLegacy = false): Promise<WorkspaceMetadata> => {
+      const list = await workspaceStore.listWorkspaces()
+      const normalizedEmail = (user.email ?? `${user.uid}@google.local`).trim().toLowerCase()
+      const existing =
+        list.find((w) => w.firebaseUid === user.uid) ??
+        list.find((w) => w.email.toLowerCase() === normalizedEmail)
+
+      if (existing) {
+        if (existing.authProvider !== 'google' || !existing.localUnlockSecret) {
+          throw new Error(
+            `A local passphrase-protected workspace already exists for ${normalizedEmail}. Sign in with your passphrase instead.`,
+          )
+        }
+
+        const key = await deriveWorkspaceKey(existing.localUnlockSecret, existing.kdf)
+        const ok = await verifyWorkspaceKey(
+          key,
+          existing.id,
+          existing.cryptoVersion,
+          existing.verificationRecord,
+        )
+        if (!ok) {
+          throw new Error('Could not verify your Google-linked local workspace.')
+        }
+
+        const now = new Date().toISOString()
+        const updatedMeta: WorkspaceMetadata = {
+          ...existing,
+          name: user.displayName?.trim() || existing.name,
+          photoURL: user.photoURL ?? existing.photoURL ?? null,
+          firebaseUid: user.uid,
+          authProvider: 'google',
+          lastUnlockedAt: now,
+          updatedAt: now,
+        }
+        await workspaceStore.putWorkspace(updatedMeta)
+        await preferencesStore.set(LAST_WORKSPACE_PREF, existing.id)
+        await refreshWorkspaces()
+
+        manuallyLockedRef.current = false
+        lastActivityRef.current = Date.now()
+        setSelectedWorkspaceId(existing.id)
+        setActiveWorkspace(updatedMeta)
+        setActiveKey(key)
+        return updatedMeta
+      }
+
+      const id = generateWorkspaceId()
+      const kdf = createKdfParameters()
+      const localUnlockSecret = generateLocalUnlockSecret()
+      const key = await deriveWorkspaceKey(localUnlockSecret, kdf)
+      const verificationRecord = await createVerificationRecord(key, id, CURRENT_CRYPTO_VERSION)
+      const now = new Date().toISOString()
+
+      const metadata: WorkspaceMetadata = {
+        id,
+        name: user.displayName?.trim() || normalizedEmail.split('@')[0] || 'My Workspace',
+        email: normalizedEmail,
+        authProvider: 'google',
+        firebaseUid: user.uid,
+        photoURL: user.photoURL ?? null,
+        localUnlockSecret,
+        kdf,
+        cryptoVersion: CURRENT_CRYPTO_VERSION,
+        verificationRecord,
+        autoLockMinutes: DEFAULT_AUTO_LOCK_MINUTES,
+        backupRetention: DEFAULT_BACKUP_RETENTION,
+        createdAt: now,
+        updatedAt: now,
+        lastUnlockedAt: now,
+      }
+
+      await workspaceStore.putWorkspace(metadata)
+
+      if (migrateLegacy) {
+        const status = await getLegacyMigrationStatus(localDb)
+        if (status?.status !== 'completed') {
+          const inventory = await discoverLegacyInventory()
+          if (inventory.totalRecords > 0) {
+            const repo = new EncryptedRepository(
+              localDb,
+              createWebCryptoCipher(key, CURRENT_CRYPTO_VERSION),
+            )
+            await migrateLegacyInventoryToWorkspace({
+              workspaceId: id,
+              inventory,
+              repository: repo,
+              localDb,
+            })
+          }
+        }
+      }
+
+      await preferencesStore.set(LAST_WORKSPACE_PREF, id)
+      await refreshWorkspaces()
+
+      manuallyLockedRef.current = false
+      lastActivityRef.current = Date.now()
+      setSelectedWorkspaceId(id)
+      setActiveWorkspace(metadata)
+      setActiveKey(key)
+      return metadata
+    },
+    [refreshWorkspaces],
+  )
+
   useEffect(() => {
     let cancelled = false
+    let unsubscribeAuth: (() => void) | undefined
+
     void (async () => {
       try {
         const [list, lastId] = await Promise.all([
@@ -107,16 +246,52 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         } else if (list.length > 0) {
           setSelectedWorkspaceId(list[0].id)
         }
+
+        const auth = getFirebaseAuth()
+        if (auth) {
+          try {
+            const redirectResult = await getRedirectResult(auth)
+            if (!cancelled && redirectResult?.user) {
+              setGoogleUser(redirectResult.user)
+              await unlockOrCreateGoogleWorkspace(redirectResult.user)
+            }
+          } catch {
+            // Redirect result errors are non-fatal on startup
+          }
+
+          let initialAuthHandled = false
+          unsubscribeAuth = onAuthStateChanged(auth, async (user) => {
+            if (cancelled) return
+            setGoogleUser(user)
+            if (user && !initialAuthHandled && !manuallyLockedRef.current) {
+              initialAuthHandled = true
+              try {
+                await unlockOrCreateGoogleWorkspace(user)
+              } catch {
+                // User can manually sign in from AuthScreen if auto-unlock fails
+              }
+            } else {
+              initialAuthHandled = true
+            }
+            if (!cancelled) setLoading(false)
+          })
+          return
+        }
       } finally {
-        if (!cancelled) setLoading(false)
+        if (!cancelled && !isFirebaseConfigured) {
+          setLoading(false)
+        }
       }
     })()
+
     return () => {
       cancelled = true
+      unsubscribeAuth?.()
     }
-  }, [])
+  }, [unlockOrCreateGoogleWorkspace])
 
   const lockWorkspace = useCallback(() => {
+    manuallyLockedRef.current = true
     setActiveKey(null)
     setActiveWorkspace(null)
   }, [])
@@ -223,6 +398,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await preferencesStore.set(LAST_WORKSPACE_PREF, workspaceId)
       await refreshWorkspaces()
 
+      manuallyLockedRef.current = false
       lastActivityRef.current = Date.now()
       setSelectedWorkspaceId(workspaceId)
       setActiveWorkspace(updatedMeta)
@@ -231,6 +407,44 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
     [refreshWorkspaces],
   )
+
+  const signInWithGoogle = useCallback(
+    async (migrateLegacy = false) => {
+      const auth = getFirebaseAuth()
+      if (!auth) {
+        throw new FirebaseNotConfiguredError()
+      }
+
+      const provider = createGoogleProvider()
+      try {
+        const result = await signInWithPopup(auth, provider)
+        setGoogleUser(result.user)
+        await unlockOrCreateGoogleWorkspace(result.user, migrateLegacy)
+      } catch (err) {
+        const code = (err as { code?: string })?.code
+        if (
+          code === 'auth/popup-blocked' ||
+          code === 'auth/operation-not-supported-in-this-browser'
+        ) {
+          await signInWithRedirect(auth, provider)
+          return
+        }
+        throw err
+      }
+    },
+    [unlockOrCreateGoogleWorkspace],
+  )
+
+  const signOutGoogle = useCallback(async () => {
+    const auth = getFirebaseAuth()
+    if (auth) {
+      await signOut(auth)
+    }
+    manuallyLockedRef.current = true
+    setGoogleUser(null)
+    setActiveKey(null)
+    setActiveWorkspace(null)
+  }, [])
 
   const findWorkspaceByEmail = useCallback(
     (email: string): WorkspaceMetadata | undefined => {
@@ -335,6 +549,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const value = useMemo<AuthContextValue>(
     () => ({
       loading,
+      firebaseConfigured: isFirebaseConfigured,
+      googleUser,
       workspaces,
       selectedWorkspaceId,
       activeWorkspace,
@@ -346,6 +562,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       createWorkspace,
       unlockWorkspace,
       unlockWorkspaceByEmail,
+      signInWithGoogle,
+      signOutGoogle,
       lockWorkspace,
       switchWorkspace,
       updateWorkspaceMetadata,
@@ -355,6 +573,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }),
     [
       loading,
+      googleUser,
       workspaces,
       selectedWorkspaceId,
       activeWorkspace,
@@ -365,6 +584,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       createWorkspace,
       unlockWorkspace,
       unlockWorkspaceByEmail,
+      signInWithGoogle,
+      signOutGoogle,
       lockWorkspace,
       switchWorkspace,
       updateWorkspaceMetadata,
