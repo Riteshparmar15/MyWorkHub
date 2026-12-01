@@ -47,7 +47,7 @@ export function HelpPage() {
 
         <section className="rounded-xl border border-border bg-card p-5 shadow-card">
           <div className="mb-3 flex items-center gap-2">
-            <ShieldCheck className="h-4 w-4 text-[#16A36A]" />
+            <ShieldCheck className="h-4 w-4 text-success" />
             <h2 className="text-section-title text-foreground">Security & Sync Status</h2>
           </div>
           <div className="space-y-3 text-[13px] text-text-secondary">
@@ -64,7 +64,7 @@ export function HelpPage() {
             </div>
 
             <div className="flex items-start gap-3 rounded-lg border border-border bg-surface-secondary/60 p-3">
-              <Cloud className="mt-0.5 h-4 w-4 shrink-0 text-[#16A36A]" />
+              <Cloud className="mt-0.5 h-4 w-4 shrink-0 text-success" />
               <div>
                 <p className="font-medium text-foreground">
                   Cloud sync: {cloudSyncStatus}

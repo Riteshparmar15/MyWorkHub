@@ -1,7 +1,9 @@
 import { motion, useReducedMotion } from 'framer-motion'
-import { CalendarClock, CheckCircle2, Clock3, ListTodo } from 'lucide-react'
+import { CalendarClock, CheckCircle2, Clock3, FolderKanban, ListTodo, NotebookPen, Plus, ShieldCheck, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
+import { Button } from '@/components/ui/button'
 import { ConfirmationDialog } from '@/components/common/ConfirmationDialog'
 import { PageSkeleton } from '@/components/common/LoadingSkeleton'
 import { GoalsHabitsSummary } from '@/components/dashboard/GoalsHabitsSummary'
@@ -52,6 +54,16 @@ export function DashboardPage() {
   const [formOpen, setFormOpen] = useState(false)
   const [editingTask, setEditingTask] = useState<Task | null>(null)
   const [deletingTask, setDeletingTask] = useState<Task | null>(null)
+  const [onboardingDismissed, setOnboardingDismissed] = useState(() => {
+    try {
+      return localStorage.getItem('myworkhub.onboarding.dismissed') === '1'
+    } catch {
+      return false
+    }
+  })
+
+  const showOnboarding =
+    !onboardingDismissed && tasks.length === 0 && projects.length === 0 && notes.length === 0
 
   const today = todayISO()
   const selectedTask = useMemo(
@@ -157,6 +169,70 @@ export function DashboardPage() {
           setFormOpen(true)
         }}
       />
+
+      {showOnboarding ? (
+        <section
+          aria-label="Getting started"
+          className="rounded-xl border border-primary/25 bg-card p-4 shadow-card sm:p-5"
+        >
+          <div className="flex items-start justify-between gap-3">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2 text-xs font-medium text-primary">
+                <ShieldCheck className="h-4 w-4" />
+                <span>Encrypted local workspace ready</span>
+              </div>
+              <h2 className="text-section-title text-foreground">Get started in 3 quick steps</h2>
+              <p className="text-meta">
+                All your data is encrypted locally in your browser. Start by adding a task, creating a project, or importing an existing backup.
+              </p>
+            </div>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Dismiss getting started"
+              onClick={() => {
+                setOnboardingDismissed(true)
+                try {
+                  localStorage.setItem('myworkhub.onboarding.dismissed', '1')
+                } catch {
+                  // Ignore storage errors
+                }
+              }}
+            >
+              <X className="h-4 w-4" />
+            </Button>
+          </div>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => {
+                setEditingTask(null)
+                setFormOpen(true)
+              }}
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Create first task
+            </Button>
+            <Button asChild type="button" size="sm" variant="outline">
+              <Link to="/projects?create=1">
+                <FolderKanban className="h-3.5 w-3.5" />
+                Start a project
+              </Link>
+            </Button>
+            <Button asChild type="button" size="sm" variant="outline">
+              <Link to="/notes?create=1">
+                <NotebookPen className="h-3.5 w-3.5" />
+                Capture a note
+              </Link>
+            </Button>
+            <Button asChild type="button" size="sm" variant="ghost">
+              <Link to="/settings">Restore from backup</Link>
+            </Button>
+          </div>
+        </section>
+      ) : null}
 
       <motion.section {...fadeProps} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard

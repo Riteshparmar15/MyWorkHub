@@ -12,10 +12,10 @@ type StatCardProps = {
 }
 
 const toneClasses = {
-  default: 'bg-[#4057C8]/10 text-[#4057C8] dark:bg-[#6D83F2]/15 dark:text-[#8EA1FF]',
-  mint: 'bg-[#16A36A]/10 text-[#16A36A] dark:bg-[#16A36A]/15 dark:text-[#34D399]',
-  warning: 'bg-[#F0A13A]/12 text-[#D98218] dark:bg-[#F0A13A]/15 dark:text-[#F0A13A]',
-  info: 'bg-[#4057C8]/10 text-[#4057C8] dark:bg-[#6D83F2]/15 dark:text-[#8EA1FF]',
+  default: 'bg-primary/10 text-primary',
+  mint: 'bg-success/12 text-success',
+  warning: 'bg-warning/12 text-warning',
+  info: 'bg-info/12 text-info',
 } as const
 
 export function StatCard({

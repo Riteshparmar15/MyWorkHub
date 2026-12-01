@@ -170,4 +170,31 @@ describe('Phase 2: Storage Foundation (myworkhub_local)', () => {
     await prefs.remove('theme')
     expect(await prefs.get('theme')).toBeNull()
   })
+
+  it('atomically replaces records via replaceByType and recovers safely from corrupted records', async () => {
+    await repo.create<SampleTask>('ws_safe', 'task', { id: 't1', title: 'Valid 1', priority: 1 })
+    await repo.create<SampleTask>('ws_safe', 'task', { id: 't2', title: 'Valid 2', priority: 2 })
+
+    // Replace atomically with a new set
+    await repo.replaceByType<SampleTask>('ws_safe', 'task', [
+      { id: 't3', title: 'Replaced 1', priority: 1 },
+    ])
+    expect(await repo.countByType('ws_safe', 'task')).toBe(1)
+
+    // Inject a corrupted ciphertext row directly into IndexedDB
+    await db.encrypted_records.put({
+      id: 'ws_safe::task::corrupted_1',
+      workspaceId: 'ws_safe',
+      entityType: 'task',
+      ivB64: 'AAAAAAAAAAAAAAAA',
+      ciphertextB64: 'bad_ciphertext',
+      schemaVersion: 1,
+      updatedAt: new Date().toISOString(),
+    })
+
+    const safeResult = await repo.listByTypeSafe<SampleTask>('ws_safe', 'task')
+    expect(safeResult.items).toEqual([{ id: 't3', title: 'Replaced 1', priority: 1 }])
+    expect(safeResult.corruptedCount).toBe(1)
+    expect(safeResult.corruptedIds).toEqual(['corrupted_1'])
+  })
 })

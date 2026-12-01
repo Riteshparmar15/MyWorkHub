@@ -1,6 +1,8 @@
 import { motion } from 'framer-motion'
 import { useEffect, useMemo, useState } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
+import { AlertTriangle } from 'lucide-react'
+import { ErrorBoundary } from '@/components/common/ErrorBoundary'
 import { AppHeader } from '@/components/layout/AppHeader'
 import { AppSidebar } from '@/components/layout/AppSidebar'
 import { MobileBottomNav } from '@/components/layout/MobileBottomNav'
@@ -11,11 +13,19 @@ import { SidebarContext } from '@/hooks/useSidebar'
 import { SIDEBAR_COLLAPSED_WIDTH, SIDEBAR_WIDTH } from '@/lib/constants'
 import { prefetchRoute } from '@/lib/lazy-pages'
 import { cn } from '@/lib/utils'
+import { useWorkspace } from '@/providers/WorkspaceProvider'
 
 export function AppLayout() {
   const location = useLocation()
   const isDesktop = useMediaQuery('(min-width: 1024px)')
-  const [collapsed, setCollapsed] = useState(false)
+  const { corruptedRecordCount, loadError } = useWorkspace()
+  const [collapsed, setCollapsed] = useState(() => {
+    try {
+      return localStorage.getItem('myworkhub.sidebar.collapsed') === 'true'
+    } catch {
+      return false
+    }
+  })
   const [mobileOpen, setMobileOpen] = useState(false)
 
   useEffect(() => {
@@ -23,12 +33,11 @@ export function AppLayout() {
   }, [isDesktop])
 
   useEffect(() => {
-    const stored = localStorage.getItem('myworkhub.sidebar.collapsed')
-    if (stored === 'true') setCollapsed(true)
-  }, [])
-
-  useEffect(() => {
-    localStorage.setItem('myworkhub.sidebar.collapsed', String(collapsed))
+    try {
+      localStorage.setItem('myworkhub.sidebar.collapsed', String(collapsed))
+    } catch {
+      // Ignore storage errors
+    }
   }, [collapsed])
 
   useEffect(() => {
@@ -96,14 +105,29 @@ export function AppLayout() {
               id="main-content"
               className="mx-auto w-full max-w-[1440px] px-4 py-4 pb-20 sm:px-5 sm:py-5 lg:p-6 lg:pb-6"
             >
-              <motion.div
-                key={location.pathname}
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
-              >
-                <Outlet />
-              </motion.div>
+              {(loadError || corruptedRecordCount > 0) && (
+                <div
+                  role="alert"
+                  className="mb-4 flex items-start gap-2.5 rounded-lg border border-warning/40 bg-warning/10 px-3.5 py-2.5 text-xs text-foreground"
+                >
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
+                  <p>
+                    {loadError
+                      ? `Workspace load warning: ${loadError}`
+                      : `${corruptedRecordCount} corrupted local ${corruptedRecordCount === 1 ? 'record was' : 'records were'} safely skipped. You can restore from an encrypted backup or snapshot in Settings.`}
+                  </p>
+                </div>
+              )}
+              <ErrorBoundary key={location.pathname} fallbackTitle="Unable to render this page">
+                <motion.div
+                  key={location.pathname}
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+                >
+                  <Outlet />
+                </motion.div>
+              </ErrorBoundary>
             </main>
             <MobileBottomNav />
           </div>

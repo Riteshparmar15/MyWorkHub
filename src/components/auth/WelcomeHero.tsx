@@ -73,7 +73,7 @@ export function WelcomeHero() {
         >
           <Logo />
           <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card/80 px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground">
-            <Lock className="h-3 w-3 text-[#4E8668]" aria-hidden="true" />
+            <Lock className="h-3 w-3 text-success" aria-hidden="true" />
             Local-first encrypted
           </span>
         </motion.div>
@@ -87,8 +87,8 @@ export function WelcomeHero() {
         >
           <h1 className="max-w-xl text-3xl font-bold tracking-tight text-foreground sm:text-4xl lg:text-[2.65rem] lg:leading-[1.12]">
             Your work.{' '}
-            <span className="text-[#426B9A] dark:text-[#6B95C4]">Your space.</span>{' '}
-            <span className="text-[#D8795B]">Your control.</span>
+            <span className="text-primary">Your space.</span>{' '}
+            <span className="text-info">Your control.</span>
           </h1>
           <p className="max-w-lg text-sm leading-relaxed text-muted-foreground sm:text-base">
             A private workspace to organize your tasks, projects, goals, and everyday work.
@@ -110,7 +110,7 @@ export function WelcomeHero() {
                 key={item.title}
                 className="flex items-start gap-3 rounded-lg border border-border/70 bg-card/70 px-3.5 py-2.5 shadow-[0_1px_2px_rgba(24,42,58,0.03)]"
               >
-                <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#426B9A]/10 text-[#426B9A] dark:bg-[#426B9A]/20 dark:text-[#8FB4DC]">
+                <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
                   <Icon className="h-3.5 w-3.5" aria-hidden="true" />
                 </span>
                 <div className="min-w-0">
@@ -134,7 +134,7 @@ export function WelcomeHero() {
       >
         <div className="mb-3 flex items-center justify-between border-b border-border/60 pb-2.5">
           <div className="flex items-center gap-2">
-            <span className="h-2 w-2 rounded-full bg-[#D8795B]" />
+            <span className="h-2 w-2 rounded-full bg-brand-blue" />
             <span className="text-[11px] font-semibold tracking-wide text-foreground">
               Today&apos;s Workspace Snapshot
             </span>
@@ -150,21 +150,21 @@ export function WelcomeHero() {
           >
             <div className="mb-2 flex items-center justify-between">
               <span className="text-[11px] font-semibold text-foreground">Priority Tasks</span>
-              <span className="rounded bg-[#D8795B]/15 px-1.5 py-0.5 text-[10px] font-medium text-[#D8795B]">
+              <span className="rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary">
                 2 of 3
               </span>
             </div>
             <div className="space-y-1.5 text-[11px]">
               <div className="flex items-center gap-1.5 text-muted-foreground line-through">
-                <CheckCircle2 className="h-3 w-3 shrink-0 text-[#4E8668]" />
+                <CheckCircle2 className="h-3 w-3 shrink-0 text-success" />
                 <span className="truncate">Finalize Q3 roadmap</span>
               </div>
               <div className="flex items-center gap-1.5 text-muted-foreground line-through">
-                <CheckCircle2 className="h-3 w-3 shrink-0 text-[#4E8668]" />
+                <CheckCircle2 className="h-3 w-3 shrink-0 text-success" />
                 <span className="truncate">Review client proposal</span>
               </div>
               <div className="flex items-center gap-1.5 font-medium text-foreground">
-                <span className="h-3 w-3 shrink-0 rounded-full border border-[#426B9A]" />
+                <span className="h-3 w-3 shrink-0 rounded-full border border-primary" />
                 <span className="truncate">Draft architecture notes</span>
               </div>
             </div>
@@ -173,18 +173,18 @@ export function WelcomeHero() {
           {/* Floating Element 2: Calendar Event */}
           <motion.div
             animate={floatAnimation(-3.5, 6.2, 0.8)}
-            className="rounded-lg border border-border/80 bg-background/90 p-3 shadow-[0_2px_8px_rgba(24,42,58,0.04)]"
+            className="rounded-lg border border-border/80 bg-background/90 p-3 shadow-card"
           >
             <div className="mb-2 flex items-center justify-between">
               <span className="text-[11px] font-semibold text-foreground">Schedule</span>
-              <CalendarClock className="h-3.5 w-3.5 text-[#426B9A]" />
+              <CalendarClock className="h-3.5 w-3.5 text-primary" />
             </div>
             <div className="space-y-1.5">
-              <div className="rounded border-l-2 border-[#426B9A] bg-[#DCE5EC]/40 px-2 py-1 dark:bg-[#426B9A]/15">
+              <div className="rounded border-l-2 border-primary bg-primary/10 px-2 py-1">
                 <p className="text-[11px] font-medium text-foreground">Deep Work Block</p>
                 <p className="text-[10px] text-muted-foreground">09:30 – 11:30</p>
               </div>
-              <div className="rounded border-l-2 border-[#D8795B] bg-[#D8795B]/10 px-2 py-1">
+              <div className="rounded border-l-2 border-info bg-info/10 px-2 py-1">
                 <p className="text-[11px] font-medium text-foreground">Client Sync</p>
                 <p className="text-[10px] text-muted-foreground">14:00 – 14:45</p>
               </div>
@@ -194,14 +194,14 @@ export function WelcomeHero() {
           {/* Floating Element 3: Project Progress */}
           <motion.div
             animate={floatAnimation(-2.5, 5.8, 0.4)}
-            className="rounded-lg border border-border/80 bg-background/90 p-3 shadow-[0_2px_8px_rgba(24,42,58,0.04)]"
+            className="rounded-lg border border-border/80 bg-background/90 p-3 shadow-card"
           >
             <div className="mb-1.5 flex items-center justify-between">
               <span className="text-[11px] font-semibold text-foreground">Workspace Redesign</span>
-              <span className="font-mono text-[10px] font-semibold text-[#426B9A]">78%</span>
+              <span className="font-mono text-[10px] font-semibold text-primary">78%</span>
             </div>
             <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
-              <div className="h-full w-[78%] rounded-full bg-[#426B9A]" />
+              <div className="h-full w-[78%] rounded-full bg-primary" />
             </div>
             <p className="mt-1.5 text-[10px] text-muted-foreground">
               Milestone 4 · On track for Friday
@@ -211,11 +211,11 @@ export function WelcomeHero() {
           {/* Floating Element 4: Private Note */}
           <motion.div
             animate={floatAnimation(-3, 6.6, 1.2)}
-            className="rounded-lg border border-border/80 bg-background/90 p-3 shadow-[0_2px_8px_rgba(24,42,58,0.04)]"
+            className="rounded-lg border border-border/80 bg-background/90 p-3 shadow-card"
           >
             <div className="mb-1.5 flex items-center justify-between">
               <span className="text-[11px] font-semibold text-foreground">Quick Note</span>
-              <FileText className="h-3.5 w-3.5 text-[#8795A2]" />
+              <FileText className="h-3.5 w-3.5 text-muted-foreground" />
             </div>
             <p className="line-clamp-2 text-[11px] leading-snug text-muted-foreground">
               Keep weekly sprint goals under 3 outcomes. Archive completed briefs each Friday.

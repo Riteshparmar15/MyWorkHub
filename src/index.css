@@ -14,6 +14,7 @@
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
@@ -53,60 +54,63 @@
   --radius-2xl: var(--radius-xl-token);
 }
 
-/* ── Light theme — MyWorkHub Professional SaaS ────────────── */
+/* ── Light theme — 70–30–10 Calm Steel Blue ─────────────── */
 :root {
-  /* Brand */
-  --brand-midnight: #172238; /* Deep Navy Sidebar */
-  --brand-blue: #4057c8; /* Primary Indigo */
-  --brand-teal: #4057c8; /* Primary CTA */
-  --brand-persimmon: #4057c8;
-  --brand-slate: #64748b;
-  --brand-mist: #eef2ff;
+  /* 10% Brand Accent — Calm Steel Blue */
+  --brand-midnight: #1e2935;
+  --brand-blue: #52749b; /* Calm Steel Blue */
+  --brand-teal: #3e6b89; /* Restrained secondary chart/accent */
+  --brand-persimmon: #52749b;
+  --brand-slate: #5c6b7a;
+  --brand-mist: #edf2f7;
 
-  /* Surfaces */
-  --background: #f5f7fb;
-  --sidebar: #172238;
-  --card: #ffffff;
+  /* 70% Main Neutral Surfaces — Soft Cloud & White */
+  --background: #f5f7fa; /* Soft Cloud */
+  --card: #ffffff; /* White */
   --surface: #ffffff;
-  --surface-secondary: #f8fafd;
   --elevated: #ffffff;
   --popover: #ffffff;
-  --muted: #eef1f7;
-  --soft: #eef2ff;
-  --hover: #f1f4fa;
-  --nav-active: rgba(255, 255, 255, 0.11);
-  --accent: #eef2ff;
+
+  /* 30% Supporting Surfaces — Muted Slate & Soft Grey Border */
+  --sidebar: #1e2935; /* Calm Deep Slate Sidebar */
+  --surface-secondary: #e5eaf1; /* Muted Slate */
+  --muted: #e5eaf1; /* Muted Slate */
+  --soft: #edf2f7;
+  --hover: #e5eaf1; /* Muted Slate */
+  --nav-active: rgba(120, 153, 189, 0.18);
+  --accent: #e5eaf1;
 
   /* Text */
-  --foreground: #0f172a;
-  --card-foreground: #0f172a;
-  --popover-foreground: #0f172a;
-  --text-secondary: #475569;
-  --text-muted: #64748b;
-  --muted-foreground: #64748b;
-  --sidebar-foreground: #e2e8f0;
+  --foreground: #151b23; /* Deep Charcoal Slate */
+  --card-foreground: #151b23;
+  --popover-foreground: #151b23;
+  --text-secondary: #4a5568;
+  --text-muted: #5c6b7a;
+  --muted-foreground: #5c6b7a;
+  --sidebar-foreground: #e8edf3;
 
   /* Actions */
-  --primary: #4057c8;
+  --primary: #52749b; /* Calm Steel Blue (4.85:1 with white) */
+  --primary-hover: #405f82;
   --primary-foreground: #ffffff;
-  --secondary: #4057c8;
+  --secondary: #52749b;
   --secondary-foreground: #ffffff;
-  --accent-foreground: #1e293b;
-  --mint: #4057c8;
+  --accent-foreground: #151b23;
+  --mint: #3e6b89;
 
-  /* Functional */
-  --success: #16a36a;
-  --warning: #f0a13a;
-  --danger: #dc2626;
-  --info: #4057c8;
-  --destructive: #dc2626;
+  /* Functional / Status (Eye-friendly, WCAG AA) */
+  --success: #2e7d5b;
+  --warning: #b46914;
+  --danger: #c24141;
+  --info: #3e6b89;
+  --destructive: #c24141;
 
   /* Chrome */
-  --border: #e2e8f0;
-  --input: #cbd5e1;
-  --ring: #4057c8;
-  --sidebar-border: #24324d;
-  --sidebar-accent: rgba(255, 255, 255, 0.11);
+  --border: #dce3eb; /* Soft Grey Border */
+  --input: #dce3eb;
+  --ring: #52749b;
+  --sidebar-border: #2c3a49;
+  --sidebar-accent: rgba(120, 153, 189, 0.18);
   --sidebar-accent-foreground: #ffffff;
 
   /* Spacing & density scale (4px base) */
@@ -144,59 +148,60 @@
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* ── Dark theme ──────────────────────────────────────────── */
+/* ── Dark theme — Calm Slate ─────────────────────────────── */
 .dark {
-  --brand-midnight: #e2e8f0;
-  --brand-blue: #6d83f2;
-  --brand-teal: #5b72e4;
-  --brand-persimmon: #5b72e4;
-  --brand-slate: #94a3b8;
-  --brand-mist: #1e293b;
+  --brand-midnight: #e8edf3;
+  --brand-blue: #7899bd; /* Dark Primary Accent */
+  --brand-teal: #6288a8;
+  --brand-persimmon: #7899bd;
+  --brand-slate: #a3afbd;
+  --brand-mist: #1e2935;
 
-  --background: #0b1120;
-  --sidebar: #172238;
-  --card: #131c2e;
-  --surface: #131c2e;
-  --surface-secondary: #19243a;
-  --elevated: #1e2b45;
-  --popover: #131c2e;
-  --muted: #19243a;
-  --soft: #1e2b45;
-  --hover: #1e2b45;
-  --nav-active: rgba(255, 255, 255, 0.11);
-  --accent: #1e2b45;
+  --background: #151b23; /* Dark Background */
+  --sidebar: #19232e; /* Dark Sidebar */
+  --card: #1e2935; /* Dark Cards */
+  --surface: #1e2935;
+  --surface-secondary: #253241;
+  --elevated: #253241;
+  --popover: #1e2935;
+  --muted: #253241;
+  --soft: rgba(120, 153, 189, 0.14);
+  --hover: #253241;
+  --nav-active: rgba(120, 153, 189, 0.16);
+  --accent: rgba(120, 153, 189, 0.14);
 
-  --foreground: #f1f5f9;
-  --card-foreground: #f1f5f9;
-  --popover-foreground: #f1f5f9;
-  --text-secondary: #cbd5e1;
-  --text-muted: #94a3b8;
-  --muted-foreground: #94a3b8;
-  --sidebar-foreground: #e2e8f0;
+  --foreground: #e8edf3; /* Dark Primary Text */
+  --card-foreground: #e8edf3;
+  --popover-foreground: #e8edf3;
+  --text-secondary: #a3afbd; /* Dark Secondary Text */
+  --text-muted: #a3afbd;
+  --muted-foreground: #a3afbd;
+  --sidebar-foreground: #e8edf3;
 
-  --primary: #5b72e4;
-  --primary-foreground: #ffffff;
-  --secondary: #6d83f2;
-  --secondary-foreground: #ffffff;
-  --accent-foreground: #f1f5f9;
-  --mint: #5b72e4;
+  --primary: #7899bd; /* Dark Primary Accent */
+  --primary-hover: #91acca; /* Dark Hover */
+  --primary-foreground: #151b23; /* High-contrast dark ink on #7899BD (5.7:1 AA) */
+  --secondary: #91acca;
+  --secondary-foreground: #151b23;
+  --accent-foreground: #e8edf3;
+  --mint: #6288a8;
 
-  --success: #16a36a;
-  --warning: #f0a13a;
-  --danger: #ef4444;
-  --info: #6d83f2;
-  --destructive: #ef4444;
+  --success: #4ead82;
+  --warning: #d99b4e;
+  --danger: #e06c6c;
+  --info: #7899bd;
+  --destructive: #e06c6c;
 
-  --border: #233048;
-  --input: #2b3a55;
-  --ring: #6d83f2;
-  --sidebar-border: #24324d;
-  --sidebar-accent: rgba(255, 255, 255, 0.11);
-  --sidebar-accent-foreground: #ffffff;
+  --border: #344252; /* Dark Border */
+  --input: #344252;
+  --ring: #7899bd;
+  --sidebar-border: #2a3644;
+  --sidebar-accent: rgba(120, 153, 189, 0.16);
+  --sidebar-accent-foreground: #e8edf3;
 
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3);
-  --shadow-elevated: 0 8px 20px rgba(0, 0, 0, 0.42);
-  --shadow-dialog: 0 16px 40px rgba(0, 0, 0, 0.58);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.25);
+  --shadow-elevated: 0 6px 16px rgba(0, 0, 0, 0.35);
+  --shadow-dialog: 0 14px 32px rgba(0, 0, 0, 0.48);
 }
 
 @layer base {

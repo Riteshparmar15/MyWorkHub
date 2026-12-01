@@ -275,6 +275,26 @@ export async function listLocalSnapshots(
   return rows.reverse()
 }
 
+function validateWorkspaceBundle(raw: unknown): WorkspaceRecordsBundle {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    throw new CorruptedBackupError('Decrypted backup payload is not a valid bundle object')
+  }
+  const bundle = raw as Record<string, unknown>
+  for (const type of ALL_ENTITY_TYPES) {
+    const items = bundle[type]
+    if (items === undefined) continue
+    if (!Array.isArray(items)) {
+      throw new CorruptedBackupError(`Backup section "${type}" is malformed`)
+    }
+    for (const item of items) {
+      if (!item || typeof item !== 'object' || typeof (item as { id?: unknown }).id !== 'string') {
+        throw new CorruptedBackupError(`Backup section "${type}" contains an invalid record`)
+      }
+    }
+  }
+  return bundle as WorkspaceRecordsBundle
+}
+
 export async function restoreLocalSnapshot(input: {
   snapshotId: string
   workspace: WorkspaceMetadata
@@ -289,26 +309,61 @@ export async function restoreLocalSnapshot(input: {
   }
 
   const envelope = await parseAndValidateBackupEnvelope(row.encryptedPayload)
-  const plaintext = await decryptWithKey({
-    key: input.key,
-    workspaceId: envelope.workspace.id,
-    recordId: '__backup__',
-    entityType: 'backup',
-    schemaVersion: envelope.formatVersion,
-    cryptoVersion: envelope.workspace.cryptoVersion,
-    payload: envelope.encryptedPayload,
-  })
+  let plaintext: string
+  try {
+    plaintext = await decryptWithKey({
+      key: input.key,
+      workspaceId: envelope.workspace.id,
+      recordId: '__backup__',
+      entityType: 'backup',
+      schemaVersion: envelope.formatVersion,
+      cryptoVersion: envelope.workspace.cryptoVersion,
+      payload: envelope.encryptedPayload,
+    })
+  } catch {
+    throw new WrongBackupPassphraseError('Could not decrypt this snapshot with the active workspace key')
+  }
 
-  const bundle = JSON.parse(plaintext) as WorkspaceRecordsBundle
-  await input.repository.clearWorkspaceRecords(input.workspace.id)
+  let parsedBundle: unknown
+  try {
+    parsedBundle = JSON.parse(plaintext)
+  } catch {
+    throw new CorruptedBackupError('Decrypted snapshot payload is malformed JSON')
+  }
+  const bundle = validateWorkspaceBundle(parsedBundle)
+
+  // Preserve a pre-restore safety snapshot of current workspace data before overwriting
+  const existingRows = await localDb.encrypted_records
+    .where('workspaceId')
+    .equals(input.workspace.id)
+    .toArray()
+
+  if (existingRows.length > 0) {
+    await createLocalSnapshot({
+      workspace: input.workspace,
+      key: input.key,
+      repository: input.repository,
+      localDb,
+      auto: true,
+    })
+  }
 
   let restored = 0
-  for (const type of ALL_ENTITY_TYPES) {
-    const items = bundle[type]
-    if (items && items.length > 0) {
-      await input.repository.bulkPut(input.workspace.id, type, items, 1)
-      restored += items.length
+  try {
+    await input.repository.clearWorkspaceRecords(input.workspace.id)
+    for (const type of ALL_ENTITY_TYPES) {
+      const items = bundle[type]
+      if (items && items.length > 0) {
+        await input.repository.bulkPut(input.workspace.id, type, items, 1)
+        restored += items.length
+      }
     }
+  } catch (err) {
+    await input.repository.clearWorkspaceRecords(input.workspace.id)
+    if (existingRows.length > 0) {
+      await localDb.encrypted_records.bulkPut(existingRows)
+    }
+    throw err
   }
   return restored
 }
@@ -345,8 +400,9 @@ export async function importEncryptedBackupAsNewWorkspace(input: {
 
   let bundle: WorkspaceRecordsBundle
   try {
-    bundle = JSON.parse(plaintext) as WorkspaceRecordsBundle
-  } catch {
+    bundle = validateWorkspaceBundle(JSON.parse(plaintext))
+  } catch (err) {
+    if (err instanceof CorruptedBackupError) throw err
     throw new CorruptedBackupError('Decrypted backup payload is malformed')
   }
 
@@ -357,10 +413,23 @@ export async function importEncryptedBackupAsNewWorkspace(input: {
   const verificationRecord = await createVerificationRecord(newKey, newId, CURRENT_CRYPTO_VERSION)
   const now = new Date().toISOString()
 
+  const store = new WorkspaceStore(localDb)
+  const baseEmail = (envelope.workspace.email || 'restored@myworkhub.local').trim().toLowerCase()
+  const existingWithEmail = await store.getWorkspaceByEmail(baseEmail)
+  const resolvedEmail = existingWithEmail
+    ? (() => {
+        const atIdx = baseEmail.indexOf('@')
+        const tag = newId.slice(3, 9)
+        return atIdx > 0
+          ? `${baseEmail.slice(0, atIdx)}+restored-${tag}${baseEmail.slice(atIdx)}`
+          : `${baseEmail}-restored-${tag}`
+      })()
+    : baseEmail
+
   const workspace: WorkspaceMetadata = {
     id: newId,
     name: input.newWorkspaceName?.trim() || `${envelope.workspace.name} (Restored)`,
-    email: envelope.workspace.email,
+    email: resolvedEmail,
     kdf: newKdf,
     cryptoVersion: CURRENT_CRYPTO_VERSION,
     verificationRecord,
@@ -371,7 +440,6 @@ export async function importEncryptedBackupAsNewWorkspace(input: {
     lastUnlockedAt: null,
   }
 
-  const store = new WorkspaceStore(localDb)
   const repo = new EncryptedRepository(localDb, createWebCryptoCipher(newKey, CURRENT_CRYPTO_VERSION))
 
   await store.putWorkspace(workspace)

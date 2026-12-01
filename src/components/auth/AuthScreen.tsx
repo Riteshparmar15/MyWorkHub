@@ -264,10 +264,10 @@ export function AuthScreen() {
   }
 
   const strengthBarColors = [
-    'bg-[#B85E58]',
-    'bg-[#BD914B]',
-    'bg-[#426B9A]',
-    'bg-[#4E8668]',
+    'bg-danger',
+    'bg-warning',
+    'bg-info',
+    'bg-success',
   ]
 
   const panelVariants = {
@@ -286,40 +286,8 @@ export function AuthScreen() {
 
   return (
     <div className="relative min-h-screen overflow-hidden bg-background text-foreground">
-      {/* Soft Layered Background */}
+      {/* Subtle Clean Background */}
       <div className="pointer-events-none fixed inset-0 overflow-hidden" aria-hidden="true">
-        <motion.div
-          animate={
-            shouldReduceMotion
-              ? undefined
-              : {
-                  x: [0, 18, 0],
-                  y: [0, -12, 0],
-                }
-          }
-          transition={
-            shouldReduceMotion
-              ? undefined
-              : { duration: 18, repeat: Infinity, ease: 'easeInOut' }
-          }
-          className="absolute -left-32 -top-32 h-[420px] w-[420px] rounded-full bg-[#426B9A]/12 blur-3xl dark:bg-[#426B9A]/18"
-        />
-        <motion.div
-          animate={
-            shouldReduceMotion
-              ? undefined
-              : {
-                  x: [0, -16, 0],
-                  y: [0, 14, 0],
-                }
-          }
-          transition={
-            shouldReduceMotion
-              ? undefined
-              : { duration: 22, repeat: Infinity, ease: 'easeInOut' }
-          }
-          className="absolute -bottom-36 -right-28 h-[400px] w-[400px] rounded-full bg-[#D8795B]/10 blur-3xl dark:bg-[#D8795B]/12"
-        />
         <div
           className="absolute inset-0 opacity-[0.025] dark:opacity-[0.04]"
           style={{
@@ -359,53 +327,49 @@ export function AuthScreen() {
             className="w-full"
           >
             <div className="mx-auto w-full max-w-md rounded-2xl border border-border bg-card p-6 shadow-[0_12px_36px_-12px_rgba(24,42,58,0.12)] dark:shadow-[0_12px_36px_-12px_rgba(0,0,0,0.45)] sm:p-7">
-              {/* Google Sign-In */}
-              <div className="mb-5 space-y-3">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={handleGoogleSignIn}
-                  disabled={submitting || googleLoading}
-                  className="h-10 w-full justify-center gap-2.5 text-sm font-medium"
-                >
-                  {googleLoading ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
-                      <path
-                        d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
-                        fill="#4285F4"
-                      />
-                      <path
-                        d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-                        fill="#34A853"
-                      />
-                      <path
-                        d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
-                        fill="#FBBC05"
-                      />
-                      <path
-                        d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
-                        fill="#EA4335"
-                      />
-                    </svg>
-                  )}
-                  <span>{googleLoading ? 'Signing in...' : 'Continue with Google'}</span>
-                </Button>
-                {!firebaseConfigured && (
-                  <p className="text-center text-[11px] text-muted-foreground">
-                    Add Firebase keys in <code className="rounded bg-muted px-1">.env.local</code> to
-                    enable Google Sign-In.
-                  </p>
-                )}
-                <div className="relative flex items-center py-1">
-                  <div className="flex-grow border-t border-border" />
-                  <span className="mx-3 shrink-0 text-[11px] uppercase tracking-wider text-muted-foreground">
-                    or local passphrase
-                  </span>
-                  <div className="flex-grow border-t border-border" />
+              {/* Google Sign-In (shown only when Firebase is configured) */}
+              {firebaseConfigured ? (
+                <div className="mb-5 space-y-3">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={handleGoogleSignIn}
+                    disabled={submitting || googleLoading}
+                    className="h-10 w-full justify-center gap-2.5 text-sm font-medium"
+                  >
+                    {googleLoading ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
+                        <path
+                          d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+                          fill="#4285F4"
+                        />
+                        <path
+                          d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+                          fill="#34A853"
+                        />
+                        <path
+                          d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
+                          fill="#FBBC05"
+                        />
+                        <path
+                          d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
+                          fill="#EA4335"
+                        />
+                      </svg>
+                    )}
+                    <span>{googleLoading ? 'Signing in...' : 'Continue with Google'}</span>
+                  </Button>
+                  <div className="relative flex items-center py-1">
+                    <div className="flex-grow border-t border-border" />
+                    <span className="mx-3 shrink-0 text-[11px] uppercase tracking-wider text-muted-foreground">
+                      or local passphrase
+                    </span>
+                    <div className="flex-grow border-t border-border" />
+                  </div>
                 </div>
-              </div>
+              ) : null}
 
               {/* Mode Switcher */}
               <div
@@ -528,7 +492,7 @@ export function AuthScreen() {
                                 className={cn(
                                   'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors duration-150',
                                   isSelected
-                                    ? 'border-[#426B9A] bg-[#426B9A]/10 text-[#426B9A] dark:text-[#8FB4DC]'
+                                    ? 'border-primary bg-primary/10 text-primary'
                                     : 'border-border bg-background text-muted-foreground hover:text-foreground',
                                 )}
                               >
@@ -567,7 +531,7 @@ export function AuthScreen() {
                         <button
                           type="button"
                           onClick={() => setShowRecoveryInfo((v) => !v)}
-                          className="inline-flex items-center gap-1 text-[11px] font-medium text-[#426B9A] transition-colors hover:underline dark:text-[#8FB4DC]"
+                          className="inline-flex items-center gap-1 text-[11px] font-medium text-primary transition-colors hover:underline"
                         >
                           <HelpCircle className="h-3 w-3" aria-hidden="true" />
                           Forgot passphrase?
@@ -631,7 +595,7 @@ export function AuthScreen() {
                     <Button
                       type="submit"
                       disabled={submitting}
-                      className="w-full bg-[#182A3A] text-[#F4F1E9] transition-transform duration-150 hover:bg-[#243B50] active:scale-[0.99] dark:bg-[#426B9A] dark:text-white dark:hover:bg-[#385C85]"
+                      className="w-full"
                     >
                       {submitting ? (
                         <>
@@ -652,7 +616,7 @@ export function AuthScreen() {
                       <button
                         type="button"
                         onClick={() => switchMode('signup')}
-                        className="font-semibold text-[#D8795B] hover:underline"
+                        className="font-semibold text-primary hover:underline"
                       >
                         Create a workspace
                       </button>
@@ -680,9 +644,9 @@ export function AuthScreen() {
 
                     {/* Legacy Migration Banner */}
                     {legacyInventory && (
-                      <div className="rounded-lg border border-[#426B9A]/30 bg-[#426B9A]/5 p-3">
+                      <div className="rounded-lg border border-primary/30 bg-primary/5 p-3">
                         <div className="flex items-start gap-2.5">
-                          <DatabaseBackup className="mt-0.5 h-4 w-4 shrink-0 text-[#426B9A]" />
+                          <DatabaseBackup className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
                           <div className="min-w-0 flex-1 space-y-1.5">
                             <p className="text-xs font-semibold text-foreground">
                               Existing data detected ({legacyInventory.totalRecords} records)
@@ -812,7 +776,7 @@ export function AuthScreen() {
                             </strong>
                           </span>
                           {strength.valid && (
-                            <span className="inline-flex items-center gap-1 text-[#4E8668]">
+                            <span className="inline-flex items-center gap-1 text-success">
                               <CheckCircle2 className="h-3 w-3" />
                               Policy met
                             </span>
@@ -856,7 +820,7 @@ export function AuthScreen() {
                     <Button
                       type="submit"
                       disabled={submitting}
-                      className="w-full bg-[#D8795B] text-white transition-transform duration-150 hover:bg-[#C6684B] active:scale-[0.99]"
+                      className="w-full"
                     >
                       {submitting ? (
                         <>
@@ -876,7 +840,7 @@ export function AuthScreen() {
                       <button
                         type="button"
                         onClick={() => switchMode('signin')}
-                        className="font-semibold text-[#426B9A] hover:underline dark:text-[#8FB4DC]"
+                        className="font-semibold text-primary hover:underline"
                       >
                         Sign in.
                       </button>

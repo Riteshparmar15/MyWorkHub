@@ -125,6 +125,59 @@ export class EncryptedRepository {
     return result
   }
 
+  async listByTypeSafe<T extends { id: string }>(
+    workspaceId: string,
+    entityType: EntityType,
+    options?: ListQueryOptions<T>,
+  ): Promise<{ items: T[]; corruptedCount: number; corruptedIds: string[] }> {
+    this.assertWorkspaceId(workspaceId)
+    const rows = await this.db.encrypted_records
+      .where('[workspaceId+entityType]')
+      .equals([workspaceId, entityType])
+      .toArray()
+
+    const decrypted: T[] = []
+    const corruptedIds: string[] = []
+
+    await Promise.all(
+      rows.map(async (row) => {
+        if (row.workspaceId !== workspaceId) {
+          throw new WorkspaceIsolationError()
+        }
+        const recordId = row.id.split('::').slice(2).join('::')
+        try {
+          const plaintext = await this.cipher.decrypt({
+            workspaceId,
+            recordId,
+            entityType,
+            schemaVersion: row.schemaVersion,
+            payload: { ivB64: row.ivB64, ciphertextB64: row.ciphertextB64 },
+          })
+          const parsed = JSON.parse(plaintext) as T
+          if (!parsed || typeof parsed !== 'object' || typeof parsed.id !== 'string') {
+            corruptedIds.push(recordId)
+            return
+          }
+          decrypted.push(parsed)
+        } catch {
+          corruptedIds.push(recordId)
+        }
+      }),
+    )
+
+    let result = options?.filter ? decrypted.filter(options.filter) : decrypted
+    if (options?.sort) {
+      result = [...result].sort(options.sort)
+    }
+    if (options?.offset !== undefined || options?.limit !== undefined) {
+      const start = Math.max(0, options.offset ?? 0)
+      const end = options.limit !== undefined ? start + Math.max(0, options.limit) : undefined
+      result = result.slice(start, end)
+    }
+
+    return { items: result, corruptedCount: corruptedIds.length, corruptedIds }
+  }
+
   async update<T extends { id: string }>(
     workspaceId: string,
     entityType: EntityType,
@@ -214,6 +267,46 @@ export class EncryptedRepository {
 
     await this.db.transaction('rw', this.db.encrypted_records, async () => {
       await this.db.encrypted_records.bulkPut(rows)
+    })
+  }
+
+  async replaceByType<T extends { id: string }>(
+    workspaceId: string,
+    entityType: EntityType,
+    records: T[],
+    schemaVersion = 1,
+  ): Promise<void> {
+    this.assertWorkspaceId(workspaceId)
+    const now = new Date().toISOString()
+    const rows: EncryptedRecordRow[] = await Promise.all(
+      records.map(async (record) => {
+        const payload = await this.cipher.encrypt({
+          workspaceId,
+          recordId: record.id,
+          entityType,
+          schemaVersion,
+          plaintext: JSON.stringify(record),
+        })
+        return {
+          id: toStorageKey(workspaceId, entityType, record.id),
+          workspaceId,
+          entityType,
+          ivB64: payload.ivB64,
+          ciphertextB64: payload.ciphertextB64,
+          schemaVersion,
+          updatedAt: now,
+        }
+      }),
+    )
+
+    await this.db.transaction('rw', this.db.encrypted_records, async () => {
+      await this.db.encrypted_records
+        .where('[workspaceId+entityType]')
+        .equals([workspaceId, entityType])
+        .delete()
+      if (rows.length > 0) {
+        await this.db.encrypted_records.bulkPut(rows)
+      }
     })
   }
 

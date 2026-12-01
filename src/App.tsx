@@ -2,6 +2,7 @@ import { MotionConfig } from 'framer-motion'
 import { Suspense, useEffect, useState, type ReactNode } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AuthScreen } from '@/components/auth/AuthScreen'
+import { ErrorBoundary } from '@/components/common/ErrorBoundary'
 import { RouteFallback } from '@/components/common/RouteFallback'
 import { AppLayout } from '@/components/layout/AppLayout'
 import { AppToaster } from '@/components/layout/AppToaster'
@@ -86,13 +87,15 @@ export default function App() {
   }, [])
 
   return (
-    <MotionConfig reducedMotion={reducedMotion ? 'always' : 'user'}>
-      <ThemeProvider>
-        <AuthProvider>
-          <AuthenticatedShell />
-          <AppToaster />
-        </AuthProvider>
-      </ThemeProvider>
-    </MotionConfig>
+    <ErrorBoundary fallbackTitle="MyWorkHub encountered an error">
+      <MotionConfig reducedMotion={reducedMotion ? 'always' : 'user'}>
+        <ThemeProvider>
+          <AuthProvider>
+            <AuthenticatedShell />
+            <AppToaster />
+          </AuthProvider>
+        </ThemeProvider>
+      </MotionConfig>
+    </ErrorBoundary>
   )
 }

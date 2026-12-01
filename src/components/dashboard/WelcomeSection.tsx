@@ -69,12 +69,12 @@ export function WelcomeSection({
             {formatDashboardDate(now)} · {formatDashboardTime(now)}
           </p>
           {cloudSyncStatus === 'synced' ? (
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#16A36A]/10 px-2 py-0.5 text-[11px] font-medium text-[#16A36A]">
+            <span className="inline-flex items-center gap-1 rounded-full bg-success/12 px-2 py-0.5 text-[11px] font-medium text-success">
               <Cloud className="h-3 w-3" aria-hidden="true" />
               Cloud synced
             </span>
           ) : cloudSyncStatus === 'error' ? (
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#F0A13A]/15 px-2 py-0.5 text-[11px] font-medium text-[#D98218]">
+            <span className="inline-flex items-center gap-1 rounded-full bg-warning/15 px-2 py-0.5 text-[11px] font-medium text-warning">
               <CloudOff className="h-3 w-3" aria-hidden="true" />
               Offline cache
             </span>

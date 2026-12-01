@@ -126,9 +126,6 @@ export function SettingsPage() {
     if (key === 'profileName' && typeof value === 'string' && value.trim()) {
       void updateWorkspaceMetadata({ name: value.trim() })
     }
-    if (key === 'profileEmail' && typeof value === 'string' && value.trim()) {
-      void updateWorkspaceMetadata({ email: value.trim().toLowerCase() })
-    }
   }
 
   const totalRecords =
@@ -263,8 +260,10 @@ export function SettingsPage() {
         key: activeKey,
         repository: workspace.repository,
       })
-      toast.success(`Restored ${count} records from snapshot. Reloading workspace...`)
-      window.location.reload()
+      setRestoreSnapTarget(null)
+      await workspace.reloadFromStorage()
+      await loadSecurityMeta()
+      toast.success(`Restored ${count} records from snapshot`)
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Snapshot restore failed')
     }

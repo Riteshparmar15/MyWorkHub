@@ -145,7 +145,7 @@ export function MyTasksPanel({
                 key={task.id}
                 className={cn(
                   'group flex items-center gap-3 py-2.5 transition-ui',
-                  celebrating && 'bg-[#16A36A]/8 rounded-md px-1.5',
+                  celebrating && 'bg-success/10 rounded-md px-1.5',
                 )}
               >
                 <button
@@ -155,7 +155,7 @@ export function MyTasksPanel({
                   className={cn(
                     'flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded border transition-ui',
                     done
-                      ? 'border-[#16A36A] bg-[#16A36A] text-white'
+                      ? 'border-success bg-success text-white'
                       : 'border-input bg-background hover:border-primary',
                   )}
                 >

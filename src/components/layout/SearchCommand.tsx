@@ -37,7 +37,10 @@ const GROUP_ORDER = [
   'Pages',
   'Tasks',
   'Projects',
+  'Inbox',
+  'Calendar',
   'Notes',
+  'Goals & Habits',
   'Clients',
   'Learning',
   'Journal',
@@ -47,8 +50,19 @@ export function SearchCommand({ open, onOpenChange }: SearchCommandProps) {
   const navigate = useNavigate()
   const { setTheme } = useTheme()
   const { toggleCollapsed } = useSidebar()
-  const { tasks, projects, notes, clients, courses, learningResources, journalEntries } =
-    useWorkspace()
+  const {
+    tasks,
+    projects,
+    inbox,
+    calendarEvents,
+    notes,
+    goals,
+    habits,
+    clients,
+    courses,
+    learningResources,
+    journalEntries,
+  } = useWorkspace()
   const [query, setQuery] = useState('')
   const [activeIndex, setActiveIndex] = useState(0)
 
@@ -105,7 +119,7 @@ export function SearchCommand({ open, onOpenChange }: SearchCommandProps) {
       },
     ]
 
-    const taskResults: SearchResult[] = tasks.slice(0, 60).map((task) => ({
+    const taskResults: SearchResult[] = tasks.map((task) => ({
       id: `task-${task.id}`,
       title: task.title,
       description: `${task.status.replace('_', ' ')} · ${task.category}`,
@@ -121,6 +135,24 @@ export function SearchCommand({ open, onOpenChange }: SearchCommandProps) {
       group: 'Projects',
     }))
 
+    const inboxResults: SearchResult[] = inbox
+      .filter((item) => !item.archived)
+      .map((item) => ({
+        id: `inbox-${item.id}`,
+        title: item.content,
+        description: `Inbox · ${item.itemType}`,
+        href: '/inbox',
+        group: 'Inbox',
+      }))
+
+    const calendarResults: SearchResult[] = calendarEvents.map((ev) => ({
+      id: `cal-${ev.id}`,
+      title: ev.title,
+      description: `${ev.date} · ${ev.type}`,
+      href: '/calendar',
+      group: 'Calendar',
+    }))
+
     const noteResults: SearchResult[] = notes.map((note) => ({
       id: `note-${note.id}`,
       title: note.title,
@@ -128,6 +160,23 @@ export function SearchCommand({ open, onOpenChange }: SearchCommandProps) {
       href: '/notes',
       group: 'Notes',
     }))
+
+    const goalHabitResults: SearchResult[] = [
+      ...goals.map((goal) => ({
+        id: `goal-${goal.id}`,
+        title: goal.title,
+        description: `Goal · ${goal.status} · ${goal.progress}%`,
+        href: '/goals',
+        group: 'Goals & Habits',
+      })),
+      ...habits.map((habit) => ({
+        id: `habit-${habit.id}`,
+        title: habit.title,
+        description: `Habit · ${habit.frequency} · ${habit.streak} streak`,
+        href: '/goals',
+        group: 'Goals & Habits',
+      })),
+    ]
 
     const clientResults: SearchResult[] = clients.map((client) => ({
       id: `client-${client.id}`,
@@ -168,7 +217,10 @@ export function SearchCommand({ open, onOpenChange }: SearchCommandProps) {
       ...pages,
       ...taskResults,
       ...projectResults,
+      ...inboxResults,
+      ...calendarResults,
       ...noteResults,
+      ...goalHabitResults,
       ...clientResults,
       ...learningResults,
       ...journalResults,
@@ -201,7 +253,11 @@ export function SearchCommand({ open, onOpenChange }: SearchCommandProps) {
     query,
     tasks,
     projects,
+    inbox,
+    calendarEvents,
     notes,
+    goals,
+    habits,
     clients,
     courses,
     learningResources,

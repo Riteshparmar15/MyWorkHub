@@ -163,4 +163,22 @@ describe('Phase 6: Encrypted Backup & Snapshots', () => {
       'V3',
     )
   })
+
+  it('resolves email collisions when importing backup into the same browser', async () => {
+    const passphrase = 'Same-Browser#Restore1'
+    const { meta, key, repo } = await createTestWorkspace(dbA, passphrase)
+    await repo.create(meta.id, 'task', { id: 't1', title: 'Original Task' })
+
+    const envelope = await buildEncryptedBackupEnvelope({ workspace: meta, key, repository: repo })
+    const restored = await importEncryptedBackupAsNewWorkspace({
+      rawJson: JSON.stringify(envelope),
+      passphrase,
+      localDb: dbA,
+    })
+
+    expect(restored.workspace.id).not.toBe(meta.id)
+    expect(restored.workspace.email).not.toBe(meta.email)
+    expect(restored.workspace.email).toContain('+restored-')
+    expect(restored.restoredCount).toBe(1)
+  })
 })

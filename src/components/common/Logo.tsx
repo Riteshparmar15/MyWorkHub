@@ -14,7 +14,7 @@ export function Logo({ collapsed = false, variant = 'default', className }: Logo
         className={cn(
           'flex h-7 w-7 shrink-0 items-center justify-center rounded-md',
           isSidebar
-            ? 'bg-[#4057C8] text-white shadow-xs'
+            ? 'bg-primary text-primary-foreground shadow-xs'
             : 'bg-primary text-primary-foreground',
         )}
         aria-hidden="true"

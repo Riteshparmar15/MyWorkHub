@@ -138,11 +138,14 @@ type WorkspaceContextValue = {
   dismissNotification: (id: string) => void
   updatePrivateSettings: (patch: Partial<AppSettings>) => void
   ready: boolean
+  corruptedRecordCount: number
+  loadError: string | null
   cloudSyncStatus: 'disabled' | 'syncing' | 'synced' | 'error'
   cloudSyncError: string | null
   replaceWorkspace: (snapshot: WorkspaceSnapshot) => void
   repository: EncryptedRepository | null
   triggerManualSnapshot: () => Promise<void>
+  reloadFromStorage: () => Promise<void>
 }
 
 const WorkspaceContext = createContext<WorkspaceContextValue | null>(null)
@@ -197,8 +200,20 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
 
   const [ready, setReady] = useState(false)
   const [hydrated, setHydrated] = useState(false)
+  const [corruptedRecordCount, setCorruptedRecordCount] = useState(0)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const [reloadNonce, setReloadNonce] = useState(0)
   const dirtyTypesRef = useRef<Set<EntityType>>(new Set())
   const persistTimer = useRef<number | null>(null)
+
+  const reloadFromStorage = useCallback(async () => {
+    dirtyTypesRef.current.clear()
+    if (persistTimer.current) {
+      window.clearTimeout(persistTimer.current)
+      persistTimer.current = null
+    }
+    setReloadNonce((n) => n + 1)
+  }, [])
 
   const markDirty = useCallback((...types: EntityType[]) => {
     for (const type of types) dirtyTypesRef.current.add(type)
@@ -292,45 +307,81 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
 
     void (async () => {
       try {
+        setLoadError(null)
         const [
-          loadedTasks,
-          loadedProjects,
-          loadedInbox,
-          loadedNotes,
-          loadedClients,
-          loadedCourses,
-          loadedSkills,
-          loadedStudySessions,
-          loadedGoals,
-          loadedHabits,
-          loadedJournal,
-          loadedCalEvents,
-          loadedResources,
-          loadedDailyNotes,
-          loadedTimeBlocks,
+          resTasks,
+          resProjects,
+          resInbox,
+          resNotes,
+          resClients,
+          resCourses,
+          resSkills,
+          resStudySessions,
+          resGoals,
+          resHabits,
+          resJournal,
+          resCalEvents,
+          resResources,
+          resDailyNotes,
+          resTimeBlocks,
           loadedNotif,
           loadedSettings,
         ] = await Promise.all([
-          repository.listByType<Task>(workspaceId, 'task'),
-          repository.listByType<Project>(workspaceId, 'project'),
-          repository.listByType<InboxItem>(workspaceId, 'inbox'),
-          repository.listByType<Note>(workspaceId, 'note'),
-          repository.listByType<Client>(workspaceId, 'client'),
-          repository.listByType<Course>(workspaceId, 'course'),
-          repository.listByType<Skill>(workspaceId, 'skill'),
-          repository.listByType<StudySession>(workspaceId, 'study_session'),
-          repository.listByType<Goal>(workspaceId, 'goal'),
-          repository.listByType<Habit>(workspaceId, 'habit'),
-          repository.listByType<JournalEntry>(workspaceId, 'journal_entry'),
-          repository.listByType<CalendarEvent>(workspaceId, 'calendar_event'),
-          repository.listByType<LearningResource>(workspaceId, 'learning_resource'),
-          repository.listByType<DailyNoteRow>(workspaceId, 'daily_note'),
-          repository.listByType<TimeBlockRow>(workspaceId, 'time_block'),
-          repository.getById<NotificationStateRow>(workspaceId, 'notification_state', 'default'),
-          repository.getById<PrivateSettingsRow>(workspaceId, 'private_settings', 'default'),
+          repository.listByTypeSafe<Task>(workspaceId, 'task'),
+          repository.listByTypeSafe<Project>(workspaceId, 'project'),
+          repository.listByTypeSafe<InboxItem>(workspaceId, 'inbox'),
+          repository.listByTypeSafe<Note>(workspaceId, 'note'),
+          repository.listByTypeSafe<Client>(workspaceId, 'client'),
+          repository.listByTypeSafe<Course>(workspaceId, 'course'),
+          repository.listByTypeSafe<Skill>(workspaceId, 'skill'),
+          repository.listByTypeSafe<StudySession>(workspaceId, 'study_session'),
+          repository.listByTypeSafe<Goal>(workspaceId, 'goal'),
+          repository.listByTypeSafe<Habit>(workspaceId, 'habit'),
+          repository.listByTypeSafe<JournalEntry>(workspaceId, 'journal_entry'),
+          repository.listByTypeSafe<CalendarEvent>(workspaceId, 'calendar_event'),
+          repository.listByTypeSafe<LearningResource>(workspaceId, 'learning_resource'),
+          repository.listByTypeSafe<DailyNoteRow>(workspaceId, 'daily_note'),
+          repository.listByTypeSafe<TimeBlockRow>(workspaceId, 'time_block'),
+          repository.getById<NotificationStateRow>(workspaceId, 'notification_state', 'default').catch(() => null),
+          repository.getById<PrivateSettingsRow>(workspaceId, 'private_settings', 'default').catch(() => null),
         ])
 
         if (cancelled) return
+
+        const totalCorrupted =
+          resTasks.corruptedCount +
+          resProjects.corruptedCount +
+          resInbox.corruptedCount +
+          resNotes.corruptedCount +
+          resClients.corruptedCount +
+          resCourses.corruptedCount +
+          resSkills.corruptedCount +
+          resStudySessions.corruptedCount +
+          resGoals.corruptedCount +
+          resHabits.corruptedCount +
+          resJournal.corruptedCount +
+          resCalEvents.corruptedCount +
+          resResources.corruptedCount +
+          resDailyNotes.corruptedCount +
+          resTimeBlocks.corruptedCount
+
+        setCorruptedRecordCount(totalCorrupted)
+
+        const loadedTasks = resTasks.items
+        const loadedProjects = resProjects.items
+        const loadedInbox = resInbox.items
+        const loadedNotes = resNotes.items
+        const loadedClients = resClients.items
+        const loadedCourses = resCourses.items
+        const loadedSkills = resSkills.items
+        const loadedStudySessions = resStudySessions.items
+        const loadedGoals = resGoals.items
+        const loadedHabits = resHabits.items
+        const loadedJournal = resJournal.items
+        const loadedCalEvents = resCalEvents.items
+        const loadedResources = resResources.items
+        const loadedDailyNotes = resDailyNotes.items
+        const loadedTimeBlocks = resTimeBlocks.items
 
         setTasks(loadedTasks)
         setProjects(loadedProjects)
@@ -439,6 +490,12 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         }
 
         setHydrated(true)
+      } catch (err) {
+        if (!cancelled) {
+          setLoadError(
+            err instanceof Error ? err.message : 'Failed to load encrypted workspace data',
+          )
+        }
       } finally {
         if (!cancelled) setReady(true)
       }
@@ -454,6 +511,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     activeWorkspace?.email,
     cloudUid,
     applyEntityToState,
+    reloadNonce,
   ])
 
   // Real-time Firestore listener for updates from other devices
@@ -535,13 +593,8 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
           }
 
           for (const type of typesToSync) {
-            await localDb.encrypted_records
-              .where('[workspaceId+entityType]')
-              .equals([workspaceId, type])
-              .delete()
-
             const rows = rowsByType[type]
-            await repository.bulkPut(workspaceId, type, rows)
+            await repository.replaceByType(workspaceId, type, rows)
 
             if (cloudUid) {
               try {
@@ -1393,11 +1446,14 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       dismissNotification,
       updatePrivateSettings,
       ready,
+      corruptedRecordCount,
+      loadError,
       cloudSyncStatus,
       cloudSyncError,
       replaceWorkspace,
       repository,
       triggerManualSnapshot,
+      reloadFromStorage,
     }),
     [
       tasks,
@@ -1472,11 +1528,14 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       dismissNotification,
       updatePrivateSettings,
       ready,
+      corruptedRecordCount,
+      loadError,
       cloudSyncStatus,
       cloudSyncError,
       replaceWorkspace,
       repository,
       triggerManualSnapshot,
+      reloadFromStorage,
     ],
   )
 

@@ -20,9 +20,9 @@ export type AppSettings = {
 export const SETTINGS_KEY = 'myworkhub.settings.v1'
 
 export const defaultSettings: AppSettings = {
-  profileName: 'Ritesh Parmar',
-  profileEmail: 'ritesh@myworkhub.app',
-  profileRole: 'Product Builder',
+  profileName: 'Workspace User',
+  profileEmail: '',
+  profileRole: 'Personal Workspace',
   defaultTaskPriority: 'medium',
   notificationsEnabled: true,
   emailDigest: false,
