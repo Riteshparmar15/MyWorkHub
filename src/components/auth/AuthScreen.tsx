@@ -158,8 +158,11 @@ export function AuthScreen() {
         if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
           setError('Google sign-in was cancelled.')
         } else if (code === 'auth/unauthorized-domain') {
+          const host = typeof window !== 'undefined' ? window.location.hostname : ''
           setError(
-            'This domain is not authorized in Firebase Console (Authentication → Settings → Authorized domains).',
+            host === '127.0.0.1'
+              ? '127.0.0.1 is not authorized in Firebase Console. Open http://localhost:5173 instead, or add 127.0.0.1 under Firebase Console → Authentication → Settings → Authorized domains.'
+              : `Domain "${host || 'current domain'}" is not authorized in Firebase Console (Authentication → Settings → Authorized domains).`,
           )
         } else if (err instanceof Error && err.message) {
           setError(err.message)
@@ -169,6 +172,32 @@ export function AuthScreen() {
       }
     } finally {
       setGoogleLoading(false)
+    }
+  }
+
+  const handleDevQuickWorkspace = async () => {
+    if (!import.meta.env.DEV) return
+    setError(null)
+    setSubmitting(true)
+    setStatusMessage('Creating local dev workspace...')
+    try {
+      const rand = new Uint8Array(12)
+      crypto.getRandomValues(rand)
+      const token = Array.from(rand, (b) => b.toString(16).padStart(2, '0')).join('')
+      const ephemeralPass = `Dev#${token}9!`
+      const suffix = token.slice(0, 6)
+      await createWorkspace({
+        name: `Local Dev (${suffix})`,
+        email: `dev-${suffix}@local.myworkhub`,
+        passphrase: ephemeralPass,
+        migrateLegacy: false,
+      })
+      setStatusMessage('Local dev workspace unlocked')
+    } catch (err) {
+      setStatusMessage(null)
+      setError(err instanceof Error ? err.message : 'Could not start local dev workspace.')
+    } finally {
+      setSubmitting(false)
     }
   }
 
@@ -327,6 +356,36 @@ export function AuthScreen() {
             className="w-full"
           >
             <div className="mx-auto w-full max-w-md rounded-2xl border border-border bg-card p-6 shadow-[0_12px_36px_-12px_rgba(24,42,58,0.12)] dark:shadow-[0_12px_36px_-12px_rgba(0,0,0,0.45)] sm:p-7">
+              {/* Local dev convenience (only rendered in Vite dev server, never in production) */}
+              {import.meta.env.DEV ? (
+                <div className="mb-4 space-y-2 rounded-xl border border-primary/25 bg-soft/60 p-3 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-foreground">Local dev runtime</span>
+                    {typeof window !== 'undefined' && window.location.hostname === '127.0.0.1' ? (
+                      <a
+                        href={`http://localhost:${window.location.port || '5173'}${window.location.pathname}`}
+                        className="font-medium text-primary hover:underline"
+                      >
+                        Open on localhost
+                      </a>
+                    ) : null}
+                  </div>
+                  <p className="text-[11px] leading-snug text-text-secondary">
+                    Skip Google OAuth during local development by launching an encrypted local dev workspace.
+                  </p>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    onClick={handleDevQuickWorkspace}
+                    disabled={submitting || googleLoading}
+                    className="h-8 w-full text-xs"
+                  >
+                    Launch Local Dev Workspace
+                  </Button>
+                </div>
+              ) : null}
+
               {/* Google Sign-In (shown only when Firebase is configured) */}
               {firebaseConfigured ? (
                 <div className="mb-5 space-y-3">

@@ -1,4 +1,4 @@
-import { Cloud, CloudOff, Plus } from 'lucide-react'
+import { Cloud, CloudOff, Lock, Plus } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
@@ -62,12 +62,19 @@ export function WelcomeSection({
   const signedInAt = formatLoginTime(activeWorkspace?.lastUnlockedAt)
 
   return (
-    <section className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 shadow-card sm:flex-row sm:items-center sm:justify-between sm:p-5">
+    <section className="flex flex-col gap-3 rounded-[18px] border border-border/90 bg-card p-5 shadow-card sm:flex-row sm:items-center sm:justify-between">
       <div className="min-w-0 space-y-1">
         <div className="flex flex-wrap items-center gap-2">
           <p className="text-[12px] font-medium text-text-secondary">
             {formatDashboardDate(now)} · {formatDashboardTime(now)}
           </p>
+          <span
+            className="inline-flex items-center gap-1 rounded-full border border-border/80 bg-surface-secondary/75 px-2 py-0.5 text-[11px] font-medium text-text-secondary"
+            title="Encrypted locally with AES-256-GCM"
+          >
+            <Lock className="h-2.5 w-2.5 text-success" aria-hidden="true" />
+            Local-first · AES-256-GCM
+          </span>
           {cloudSyncStatus === 'synced' ? (
             <span className="inline-flex items-center gap-1 rounded-full bg-success/12 px-2 py-0.5 text-[11px] font-medium text-success">
               <Cloud className="h-3 w-3" aria-hidden="true" />

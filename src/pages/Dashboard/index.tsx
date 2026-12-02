@@ -1,29 +1,29 @@
-import { motion, useReducedMotion } from 'framer-motion'
-import { CalendarClock, CheckCircle2, Clock3, FolderKanban, ListTodo, NotebookPen, Plus, ShieldCheck, X } from 'lucide-react'
+import { FolderKanban, NotebookPen, Plus, ShieldCheck, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
-import { Button } from '@/components/ui/button'
 import { ConfirmationDialog } from '@/components/common/ConfirmationDialog'
 import { PageSkeleton } from '@/components/common/LoadingSkeleton'
-import { GoalsHabitsSummary } from '@/components/dashboard/GoalsHabitsSummary'
-import { LearningSnapshot } from '@/components/dashboard/LearningSnapshot'
-import { MyTasksPanel } from '@/components/dashboard/MyTasksPanel'
-import { ProjectProgress } from '@/components/dashboard/ProjectProgress'
-import { QuickNotes } from '@/components/dashboard/QuickNotes'
-import { RecentActivity } from '@/components/dashboard/RecentActivity'
-import { StatCard } from '@/components/dashboard/StatCard'
-import { UpcomingDeadlines } from '@/components/dashboard/UpcomingDeadlines'
+import { ActiveProjectTile } from '@/components/dashboard/ActiveProjectTile'
+import { FocusTimerTile } from '@/components/dashboard/FocusTimerTile'
+import { InboxCaptureTile } from '@/components/dashboard/InboxCaptureTile'
+import { PriorityTasksTile } from '@/components/dashboard/PriorityTasksTile'
+import { QuickNotesTile } from '@/components/dashboard/QuickNotesTile'
+import { RecentActivityTile } from '@/components/dashboard/RecentActivityTile'
+import { ScheduleTimelineTile } from '@/components/dashboard/ScheduleTimelineTile'
+import { WeeklyGoalsTile } from '@/components/dashboard/WeeklyGoalsTile'
 import { WelcomeSection } from '@/components/dashboard/WelcomeSection'
+import { FocusModeDialog } from '@/components/myday/FocusModeDialog'
 import { TaskDetailPanel } from '@/components/tasks/TaskDetailPanel'
 import { TaskFormDialog } from '@/components/tasks/TaskFormDialog'
+import { Button } from '@/components/ui/button'
 import {
   buildRecentActivity,
-  buildUpcomingDeadlines,
   DASHBOARD_RANGE_LABELS,
   isTimestampInPastRange,
   type DashboardRange,
 } from '@/lib/dashboard-utils'
+import { loadSettings } from '@/lib/settings'
 import { todayISO } from '@/lib/workspace-utils'
 import { useWorkspace } from '@/providers/WorkspaceProvider'
 import type { Task } from '@/types'
@@ -33,27 +33,38 @@ export function DashboardPage() {
     ready,
     tasks,
     projects,
+    inbox,
     notes,
     clients,
-    courses,
-    studySessions,
     goals,
     habits,
     journalEntries,
+    calendarEvents,
+    timeBlocks,
     addTask,
     updateTask,
     deleteTask,
     toggleTaskComplete,
+    addTimeBlock,
+    removeTimeBlock,
+    addNote,
+    toggleNotePin,
+    updateGoal,
     toggleHabitDate,
+    captureInbox,
+    convertInboxToTask,
+    convertInboxToNote,
+    archiveInboxItem,
   } = useWorkspace()
 
-  const shouldReduceMotion = useReducedMotion()
   const [range, setRange] = useState<DashboardRange>('week')
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null)
   const [detailOpen, setDetailOpen] = useState(false)
   const [formOpen, setFormOpen] = useState(false)
   const [editingTask, setEditingTask] = useState<Task | null>(null)
   const [deletingTask, setDeletingTask] = useState<Task | null>(null)
+  const [focusTask, setFocusTask] = useState<Task | null>(null)
+  const [focusOpen, setFocusOpen] = useState(false)
   const [onboardingDismissed, setOnboardingDismissed] = useState(() => {
     try {
       return localStorage.getItem('myworkhub.onboarding.dismissed') === '1'
@@ -81,37 +92,22 @@ export function DashboardPage() {
     [nonArchivedTasks],
   )
 
-  const inProgressTasks = useMemo(
-    () => nonArchivedTasks.filter((task) => task.status === 'in_progress'),
-    [nonArchivedTasks],
-  )
-
   const dueTodayCount = useMemo(
-    () => openTasks.filter((task) => task.dueDate === today).length,
+    () => openTasks.filter((task) => task.dueDate === today || task.myDay).length,
     [openTasks, today],
   )
 
-  const overdueCount = useMemo(
-    () => openTasks.filter((task) => task.dueDate && task.dueDate < today).length,
-    [openTasks, today],
-  )
-
-  const completedInRange = useMemo(
+  const completedInRangeCount = useMemo(
     () =>
       nonArchivedTasks.filter(
         (task) => task.status === 'completed' && isTimestampInPastRange(task.updatedAt, range),
-      ),
+      ).length,
     [nonArchivedTasks, range],
   )
 
-  const activeProjects = useMemo(
-    () => projects.filter((project) => project.status === 'active'),
+  const activeProjectsCount = useMemo(
+    () => projects.filter((project) => project.status === 'active').length,
     [projects],
-  )
-
-  const upcomingDeadlines = useMemo(
-    () => buildUpcomingDeadlines(tasks, projects, clients, range, 6),
-    [tasks, projects, clients, range],
   )
 
   const recentActivity = useMemo(
@@ -129,11 +125,6 @@ export function DashboardPage() {
     setDetailOpen(true)
   }
 
-  const handleOpenTaskId = (taskId: string) => {
-    setSelectedTaskId(taskId)
-    setDetailOpen(true)
-  }
-
   const handleToggleTask = (taskId: string) => {
     const target = tasks.find((t) => t.id === taskId)
     toggleTaskComplete(taskId)
@@ -144,24 +135,34 @@ export function DashboardPage() {
     }
   }
 
+  const handleQuickAddTask = (title: string) => {
+    const defaults = loadSettings()
+    addTask({
+      title,
+      description: '',
+      priority: defaults.defaultTaskPriority ?? 'medium',
+      status: 'todo',
+      category: 'Personal',
+      projectId: null,
+      dueDate: today,
+      startDate: today,
+      myDay: true,
+    })
+    toast.success('Added to Today')
+  }
+
   if (!ready) {
     return <PageSkeleton />
   }
 
-  const fadeProps = shouldReduceMotion
-    ? {}
-    : {
-        initial: { opacity: 0, y: 6 },
-        animate: { opacity: 1, y: 0 },
-        transition: { duration: 0.16, ease: [0.16, 1, 0.3, 1] as const },
-      }
+  const todayBlocks = timeBlocks[today] ?? []
 
   return (
     <div className="mx-auto w-full max-w-[1440px] space-y-4 sm:space-y-5">
       <WelcomeSection
         dueTodayCount={dueTodayCount}
         openTasksCount={openTasks.length}
-        activeProjectsCount={activeProjects.length}
+        activeProjectsCount={activeProjectsCount}
         range={range}
         onRangeChange={setRange}
         onQuickCreateTask={() => {
@@ -173,7 +174,7 @@ export function DashboardPage() {
       {showOnboarding ? (
         <section
           aria-label="Getting started"
-          className="rounded-xl border border-primary/25 bg-card p-4 shadow-card sm:p-5"
+          className="rounded-[18px] border border-primary/25 bg-card p-5 shadow-card"
         >
           <div className="flex items-start justify-between gap-3">
             <div className="space-y-1">
@@ -183,7 +184,7 @@ export function DashboardPage() {
               </div>
               <h2 className="text-section-title text-foreground">Get started in 3 quick steps</h2>
               <p className="text-meta">
-                All your data is encrypted locally in your browser. Start by adding a task, creating a project, or importing an existing backup.
+                All your data is encrypted locally in your browser. Start by adding a priority task, starting a project, or restoring an encrypted backup.
               </p>
             </div>
             <Button
@@ -234,72 +235,130 @@ export function DashboardPage() {
         </section>
       ) : null}
 
-      <motion.section {...fadeProps} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard
-          label="Total Tasks"
-          value={nonArchivedTasks.length}
-          helper={`${openTasks.length} open · ${activeProjects.length} active projects`}
-          href="/tasks"
-          icon={ListTodo}
-          tone="default"
-        />
-        <StatCard
-          label="Tasks In Progress"
-          value={inProgressTasks.length}
-          helper={`${dueTodayCount} due today`}
-          href="/tasks"
-          icon={Clock3}
-          tone="info"
-        />
-        <StatCard
-          label="Completed Tasks"
-          value={completedInRange.length}
-          helper={DASHBOARD_RANGE_LABELS[range]}
-          href="/tasks"
-          icon={CheckCircle2}
-          tone="mint"
-        />
-        <StatCard
-          label="Upcoming Deadlines"
-          value={upcomingDeadlines.length}
-          helper={overdueCount > 0 ? `${overdueCount} overdue` : DASHBOARD_RANGE_LABELS[range]}
-          href="/calendar"
-          icon={CalendarClock}
-          tone={overdueCount > 0 ? 'warning' : 'default'}
-        />
-      </motion.section>
-
-      <motion.section {...fadeProps} className="grid gap-4 lg:grid-cols-[1.35fr_1fr]">
-        <MyTasksPanel
+      {/* Modular Bento Grid — 12-col Desktop / 2-col Tablet / 1-col Mobile */}
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-12">
+        {/* 1. Priority Tasks — Large 2x2 Hero Tile */}
+        <PriorityTasksTile
           tasks={tasks}
           projects={projects}
+          index={0}
+          className="md:col-span-2 lg:col-span-6 lg:row-span-2"
+          onQuickAdd={handleQuickAddTask}
           onToggleComplete={handleToggleTask}
           onOpenTask={handleOpenTask}
-          onCreateTask={() => {
+          onEditTask={(task) => {
+            setEditingTask(task)
+            setFormOpen(true)
+          }}
+          onDeleteTask={setDeletingTask}
+          onOpenFullDialog={() => {
             setEditingTask(null)
             setFormOpen(true)
           }}
         />
-        <UpcomingDeadlines items={upcomingDeadlines} onOpenTaskId={handleOpenTaskId} />
-      </motion.section>
 
-      <motion.section {...fadeProps} className="grid gap-4 lg:grid-cols-2">
-        <ProjectProgress projects={projects} tasks={tasks} />
-        <RecentActivity items={recentActivity} />
-      </motion.section>
+        {/* 2. Schedule / Time Blocks — Tall 1x2 Tile */}
+        <ScheduleTimelineTile
+          dateKey={today}
+          blocks={todayBlocks}
+          events={calendarEvents}
+          index={1}
+          className="md:col-span-1 lg:col-span-3 lg:row-span-2"
+          onAddBlock={(block) => {
+            addTimeBlock(today, block)
+            toast.success('Time block added')
+          }}
+          onRemoveBlock={(blockId) => {
+            removeTimeBlock(today, blockId)
+            toast.message('Time block removed')
+          }}
+        />
 
-      <motion.section {...fadeProps} className="grid gap-4 lg:grid-cols-3">
-        <GoalsHabitsSummary
+        {/* 3. Focus / Deep Work Timer — 1x1 Tile */}
+        <FocusTimerTile
+          tasks={tasks}
+          index={2}
+          className="md:col-span-1 lg:col-span-3"
+          onOpenDistractionFree={(task) => {
+            setFocusTask(task)
+            setFocusOpen(true)
+          }}
+        />
+
+        {/* 4. Active Project Progress — 1x1 Tile */}
+        <ActiveProjectTile
+          projects={projects}
+          tasks={tasks}
+          index={3}
+          className="md:col-span-1 lg:col-span-3"
+        />
+
+        {/* 5. Quick Notes / Capture — 1x1 Tile */}
+        <QuickNotesTile
+          notes={notes}
+          index={4}
+          className="md:col-span-1 lg:col-span-4"
+          onCreateNote={(draft) => {
+            addNote(draft)
+            toast.success('Note saved locally')
+          }}
+          onTogglePin={(id) => {
+            toggleNotePin(id)
+            toast.message('Note pin updated')
+          }}
+        />
+
+        {/* 6. Weekly Goals — 1x1 Tile */}
+        <WeeklyGoalsTile
           goals={goals}
           habits={habits}
+          index={5}
+          className="md:col-span-1 lg:col-span-4"
           onToggleHabit={(habitId) => {
             toggleHabitDate(habitId)
             toast.message('Habit updated')
           }}
+          onBumpGoalProgress={(goalId, nextProgress) => {
+            updateGoal(goalId, {
+              progress: nextProgress,
+              status: nextProgress >= 100 ? 'completed' : 'active',
+            })
+            toast.success(nextProgress >= 100 ? 'Goal completed!' : 'Goal progress updated')
+          }}
         />
-        <LearningSnapshot courses={courses} studySessions={studySessions} />
-        <QuickNotes notes={notes} />
-      </motion.section>
+
+        {/* 7. Inbox / Captures — 1x1 / Wide Tile */}
+        <InboxCaptureTile
+          items={inbox}
+          index={6}
+          className="md:col-span-1 lg:col-span-4"
+          onCapture={(content) => {
+            captureInbox(content, 'idea')
+            toast.success('Captured to Inbox')
+          }}
+          onConvertToTask={(id) => {
+            const created = convertInboxToTask(id, { dueDate: today })
+            if (created) toast.success('Converted to task', { description: created.title })
+          }}
+          onConvertToNote={(id) => {
+            const created = convertInboxToNote(id)
+            if (created) toast.success('Saved as note', { description: created.title })
+          }}
+          onArchive={(id) => {
+            archiveInboxItem(id)
+            toast.message('Inbox item archived')
+          }}
+        />
+
+        {/* 8. Recent Activity / What I Shipped — Wide Supporting Strip */}
+        <RecentActivityTile
+          items={recentActivity}
+          shippedCount={completedInRangeCount}
+          rangeLabel={DASHBOARD_RANGE_LABELS[range]}
+          index={7}
+          className="md:col-span-2 lg:col-span-12"
+        />
+      </div>
 
       <TaskDetailPanel
         task={selectedTask}
@@ -330,6 +389,14 @@ export function DashboardPage() {
             toast.success('Task created')
           }
         }}
+      />
+
+      <FocusModeDialog
+        task={focusTask}
+        projects={projects}
+        open={focusOpen}
+        onOpenChange={setFocusOpen}
+        onComplete={handleToggleTask}
       />
 
       <ConfirmationDialog

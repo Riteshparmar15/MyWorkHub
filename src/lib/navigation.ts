@@ -34,10 +34,10 @@ export const navigation: NavSection[] = [
     label: 'Core',
     items: [
       {
-        title: 'Overview',
+        title: 'Today',
         href: '/',
         icon: LayoutDashboard,
-        description: 'Your personal work-management overview',
+        description: 'Your private modular Bento workspace for today',
       },
       {
         title: 'My Day',

@@ -63,29 +63,39 @@ export function FocusModeDialog({
     return () => window.clearInterval(timer)
   }, [running, open])
 
-  if (!task) return null
-
-  const completed = task.status === 'completed'
+  const completed = task?.status === 'completed'
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <div className="flex flex-wrap items-center gap-2 pr-8">
-            <PriorityBadge priority={task.priority} />
-            <StatusBadge label={statusLabel(task.status)} tone="mint" />
-            <span className="text-meta">{getProjectName(projects, task.projectId)}</span>
+            {task ? (
+              <>
+                <PriorityBadge priority={task.priority} />
+                <StatusBadge label={statusLabel(task.status)} tone="mint" />
+                <span className="text-meta">{getProjectName(projects, task.projectId)}</span>
+              </>
+            ) : (
+              <StatusBadge label="Deep Work" tone="info" />
+            )}
           </div>
-          <DialogTitle className="pt-1 text-lg leading-snug">{task.title}</DialogTitle>
+          <DialogTitle className="pt-1 text-lg leading-snug">
+            {task ? task.title : 'Distraction-free Focus Session'}
+          </DialogTitle>
           <DialogDescription>
-            {task.description.trim() || 'No description provided for this task.'}
+            {task
+              ? task.description.trim() || 'No description provided for this task.'
+              : 'Stay present on one outcome until the timer completes.'}
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex items-center gap-2 text-meta">
-          <Calendar className="h-3.5 w-3.5 text-brand-blue" />
-          <span>Due: {formatDisplayDate(task.dueDate)}</span>
-        </div>
+        {task ? (
+          <div className="flex items-center gap-2 text-meta">
+            <Calendar className="h-3.5 w-3.5 text-brand-blue" />
+            <span>Due: {formatDisplayDate(task.dueDate)}</span>
+          </div>
+        ) : null}
 
         <div className="rounded-lg border border-border bg-surface-secondary p-5 text-center">
           <p className="text-label">Focus timer</p>
@@ -149,17 +159,19 @@ export function FocusModeDialog({
           >
             <X className="h-4 w-4" /> Exit focus mode
           </Button>
-          <Button
-            type="button"
-            variant="mint"
-            onClick={() => {
-              onComplete(task.id)
-              onOpenChange(false)
-            }}
-          >
-            <CheckCircle2 className="h-4 w-4" />
-            {completed ? 'Reopen task' : 'Complete task'}
-          </Button>
+          {task ? (
+            <Button
+              type="button"
+              variant="mint"
+              onClick={() => {
+                onComplete(task.id)
+                onOpenChange(false)
+              }}
+            >
+              <CheckCircle2 className="h-4 w-4" />
+              {completed ? 'Reopen task' : 'Complete task'}
+            </Button>
+          ) : null}
         </div>
       </DialogContent>
     </Dialog>
