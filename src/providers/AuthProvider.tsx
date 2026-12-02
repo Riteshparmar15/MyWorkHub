@@ -95,6 +95,7 @@ type AuthContextValue = {
   unlockWorkspace: (workspaceId: string, passphrase: string) => Promise<boolean>
   unlockWorkspaceByEmail: (email: string, passphrase: string) => Promise<boolean>
   enterGuestMode: () => Promise<void>
+  exitGuestMode: () => void
   signInWithGoogle: (migrateLegacy?: boolean) => Promise<void>
   signOutGoogle: () => Promise<void>
   lockWorkspace: () => void
@@ -321,21 +322,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 try {
                   await unlockOrCreateGoogleWorkspace(user)
                 } catch {
-                  await enterGuestMode().catch(() => {})
+                  // Stay on AuthScreen if Google workspace auto-unlock fails
                 }
-              } else {
-                await enterGuestMode().catch(() => {})
               }
             } else if (!user) {
-              // Signed out from Google: transition safely to temporary Guest Mode
-              await enterGuestMode().catch(() => {})
+              // Signed out from Google: return to AuthScreen
+              setActiveKey(null)
+              setActiveWorkspace(null)
             }
             if (!cancelled) setLoading(false)
           })
           return
         }
-
-        await enterGuestMode().catch(() => {})
       } finally {
         if (!cancelled && !isFirebaseConfigured) {
           setLoading(false)
@@ -347,12 +345,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       cancelled = true
       unsubscribeAuth?.()
     }
-  }, [unlockOrCreateGoogleWorkspace, enterGuestMode])
+  }, [unlockOrCreateGoogleWorkspace])
+
+  const exitGuestMode = useCallback(() => {
+    manuallyLockedRef.current = true
+    setActiveKey(null)
+    setActiveWorkspace(null)
+  }, [])
 
   const lockWorkspace = useCallback(() => {
     manuallyLockedRef.current = true
-    void enterGuestMode()
-  }, [enterGuestMode])
+    setActiveKey(null)
+    setActiveWorkspace(null)
+  }, [])
 
   const selectWorkspace = useCallback((workspaceId: string) => {
     setSelectedWorkspaceId(workspaceId)
@@ -500,8 +505,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     manuallyLockedRef.current = true
     setGoogleUser(null)
-    await enterGuestMode()
-  }, [enterGuestMode])
+    setActiveKey(null)
+    setActiveWorkspace(null)
+  }, [])
 
   const findWorkspaceByEmail = useCallback(
     (email: string): WorkspaceMetadata | undefined => {
@@ -624,6 +630,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       unlockWorkspace,
       unlockWorkspaceByEmail,
       enterGuestMode,
+      exitGuestMode,
       signInWithGoogle,
       signOutGoogle,
       lockWorkspace,
@@ -647,6 +654,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       unlockWorkspace,
       unlockWorkspaceByEmail,
       enterGuestMode,
+      exitGuestMode,
       signInWithGoogle,
       signOutGoogle,
       lockWorkspace,

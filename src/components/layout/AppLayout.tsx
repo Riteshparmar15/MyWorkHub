@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion'
-import { AlertTriangle, Info, LogIn, RefreshCw } from 'lucide-react'
+import { AlertTriangle, Info, LogIn, LogOut, RefreshCw } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -22,7 +22,7 @@ import { useWorkspace } from '@/providers/WorkspaceProvider'
 export function AppLayout() {
   const location = useLocation()
   const isDesktop = useMediaQuery('(min-width: 1024px)')
-  const { isGuest, firebaseConfigured, enterGuestMode, signInWithGoogle } = useAuth()
+  const { isGuest, firebaseConfigured, enterGuestMode, exitGuestMode, signInWithGoogle } = useAuth()
   const { corruptedRecordCount, loadError } = useWorkspace()
   const [googleSigningIn, setGoogleSigningIn] = useState(false)
   const [collapsed, setCollapsed] = useState(() => {
@@ -156,7 +156,17 @@ export function AppLayout() {
                       className="h-7 rounded-lg text-[11px]"
                     >
                       <RefreshCw className="h-3 w-3" />
-                      Reset guest visit
+                      Reset
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={exitGuestMode}
+                      className="h-7 rounded-lg text-[11px]"
+                    >
+                      <LogOut className="h-3 w-3" />
+                      Exit guest
                     </Button>
                   </div>
                 </div>

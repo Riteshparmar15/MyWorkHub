@@ -46,7 +46,7 @@ function breadcrumbFor(pathname: string) {
 export function AppHeader() {
   const location = useLocation()
   const navigate = useNavigate()
-  const { activeWorkspace, workspaces, isGuest, firebaseConfigured, enterGuestMode, lockWorkspace, signInWithGoogle, signOutGoogle, switchWorkspace } = useAuth()
+  const { activeWorkspace, workspaces, isGuest, firebaseConfigured, enterGuestMode, exitGuestMode, lockWorkspace, signInWithGoogle, signOutGoogle, switchWorkspace } = useAuth()
   const page = getPageMeta(location.pathname)
   const crumbs = breadcrumbFor(location.pathname)
   const { setMobileOpen } = useSidebar()
@@ -205,6 +205,10 @@ export function AppHeader() {
                     <DropdownMenuItem onClick={() => void enterGuestMode()}>
                       <RefreshCw className="text-muted-foreground" />
                       Reset guest visit
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={exitGuestMode}>
+                      <LogOut className="text-muted-foreground" />
+                      Exit guest mode
                     </DropdownMenuItem>
                   </>
                 ) : (
