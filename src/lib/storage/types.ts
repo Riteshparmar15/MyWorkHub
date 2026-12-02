@@ -30,7 +30,7 @@ export type EncryptedPayload = {
   ciphertextB64: string
 }
 
-export type WorkspaceAuthProvider = 'local' | 'google'
+export type WorkspaceAuthProvider = 'local' | 'google' | 'guest'
 
 export type WorkspaceMetadata = {
   id: string

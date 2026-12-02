@@ -88,11 +88,13 @@ type AuthContextValue = {
   activeKey: CryptoKey | null
   cipher: CipherAdapter | null
   isUnlocked: boolean
+  isGuest: boolean
   selectWorkspace: (workspaceId: string) => void
   findWorkspaceByEmail: (email: string) => WorkspaceMetadata | undefined
   createWorkspace: (input: CreateWorkspaceInput) => Promise<WorkspaceMetadata>
   unlockWorkspace: (workspaceId: string, passphrase: string) => Promise<boolean>
   unlockWorkspaceByEmail: (email: string, passphrase: string) => Promise<boolean>
+  enterGuestMode: () => Promise<void>
   signInWithGoogle: (migrateLegacy?: boolean) => Promise<void>
   signOutGoogle: () => Promise<void>
   lockWorkspace: () => void
@@ -120,6 +122,55 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const list = await workspaceStore.listWorkspaces()
     setWorkspaces(list)
     return list
+  }, [])
+
+  const enterGuestMode = useCallback(async () => {
+    // Clean up any leftover ephemeral guest records from prior temporary visits
+    try {
+      await localDb.encrypted_records.where('workspaceId').startsWith('ws_guest_').delete()
+      await localDb.backup_snapshots.where('workspaceId').startsWith('ws_guest_').delete()
+    } catch {
+      // Ignore cleanup errors on restricted storage contexts
+    }
+
+    const subtle = globalThis.crypto?.subtle
+    if (!subtle) {
+      throw new Error('Web Crypto API is unavailable in this browser context.')
+    }
+
+    const guestKey = await subtle.generateKey(
+      { name: 'AES-GCM', length: 256 },
+      false,
+      ['encrypt', 'decrypt'],
+    )
+    const guestId = `ws_guest_${generateWorkspaceId().slice(3, 15)}`
+    const kdf = createKdfParameters()
+    const verificationRecord = await createVerificationRecord(
+      guestKey,
+      guestId,
+      CURRENT_CRYPTO_VERSION,
+    )
+    const now = new Date().toISOString()
+
+    const guestMeta: WorkspaceMetadata = {
+      id: guestId,
+      name: 'Guest User',
+      email: 'Temporary visit · Guest mode',
+      authProvider: 'guest',
+      kdf,
+      cryptoVersion: CURRENT_CRYPTO_VERSION,
+      verificationRecord,
+      autoLockMinutes: 0,
+      backupRetention: 3,
+      createdAt: now,
+      updatedAt: now,
+      lastUnlockedAt: now,
+    }
+
+    manuallyLockedRef.current = false
+    lastActivityRef.current = Date.now()
+    setActiveWorkspace(guestMeta)
+    setActiveKey(guestKey)
   }, [])
 
   const unlockOrCreateGoogleWorkspace = useCallback(
@@ -249,34 +300,42 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         const auth = getFirebaseAuth()
         if (auth) {
+          let initialAuthHandled = false
           try {
             const redirectResult = await getRedirectResult(auth)
             if (!cancelled && redirectResult?.user) {
               setGoogleUser(redirectResult.user)
               await unlockOrCreateGoogleWorkspace(redirectResult.user)
+              initialAuthHandled = true
             }
           } catch {
             // Redirect result errors are non-fatal on startup
           }
 
-          let initialAuthHandled = false
           unsubscribeAuth = onAuthStateChanged(auth, async (user) => {
             if (cancelled) return
             setGoogleUser(user)
-            if (user && !initialAuthHandled && !manuallyLockedRef.current) {
+            if (!initialAuthHandled) {
               initialAuthHandled = true
-              try {
-                await unlockOrCreateGoogleWorkspace(user)
-              } catch {
-                // User can manually sign in from AuthScreen if auto-unlock fails
+              if (user && !manuallyLockedRef.current) {
+                try {
+                  await unlockOrCreateGoogleWorkspace(user)
+                } catch {
+                  await enterGuestMode().catch(() => {})
+                }
+              } else {
+                await enterGuestMode().catch(() => {})
               }
-            } else {
-              initialAuthHandled = true
+            } else if (!user) {
+              // Signed out from Google: transition safely to temporary Guest Mode
+              await enterGuestMode().catch(() => {})
             }
             if (!cancelled) setLoading(false)
           })
           return
         }
+
+        await enterGuestMode().catch(() => {})
       } finally {
         if (!cancelled && !isFirebaseConfigured) {
           setLoading(false)
@@ -288,13 +347,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       cancelled = true
       unsubscribeAuth?.()
     }
-  }, [unlockOrCreateGoogleWorkspace])
+  }, [unlockOrCreateGoogleWorkspace, enterGuestMode])
 
   const lockWorkspace = useCallback(() => {
     manuallyLockedRef.current = true
-    setActiveKey(null)
-    setActiveWorkspace(null)
-  }, [])
+    void enterGuestMode()
+  }, [enterGuestMode])
 
   const selectWorkspace = useCallback((workspaceId: string) => {
     setSelectedWorkspaceId(workspaceId)
@@ -442,9 +500,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     manuallyLockedRef.current = true
     setGoogleUser(null)
-    setActiveKey(null)
-    setActiveWorkspace(null)
-  }, [])
+    await enterGuestMode()
+  }, [enterGuestMode])
 
   const findWorkspaceByEmail = useCallback(
     (email: string): WorkspaceMetadata | undefined => {
@@ -474,9 +531,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         ...patch,
         updatedAt: new Date().toISOString(),
       }
-      await workspaceStore.putWorkspace(next)
+      if (activeWorkspace.authProvider !== 'guest') {
+        await workspaceStore.putWorkspace(next)
+        await refreshWorkspaces()
+      }
       setActiveWorkspace(next)
-      await refreshWorkspaces()
     },
     [activeWorkspace, refreshWorkspaces],
   )
@@ -500,22 +559,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const deleteActiveWorkspace = useCallback(async () => {
     if (!activeWorkspace) return
     const targetId = activeWorkspace.id
-    await workspaceStore.deleteWorkspace(targetId)
-    const remaining = await refreshWorkspaces()
-    setActiveKey(null)
-    setActiveWorkspace(null)
-    setSelectedWorkspaceId(remaining[0]?.id ?? null)
-    if (remaining[0]?.id) {
-      await preferencesStore.set(LAST_WORKSPACE_PREF, remaining[0].id)
-    } else {
-      await preferencesStore.remove(LAST_WORKSPACE_PREF)
+    if (activeWorkspace.authProvider !== 'guest') {
+      await workspaceStore.deleteWorkspace(targetId)
+      const remaining = await refreshWorkspaces()
+      setSelectedWorkspaceId(remaining[0]?.id ?? null)
+      if (remaining[0]?.id) {
+        await preferencesStore.set(LAST_WORKSPACE_PREF, remaining[0].id)
+      } else {
+        await preferencesStore.remove(LAST_WORKSPACE_PREF)
+      }
     }
-  }, [activeWorkspace, refreshWorkspaces])
+    await enterGuestMode()
+  }, [activeWorkspace, refreshWorkspaces, enterGuestMode])
 
   // Inactivity & tab visibility auto-lock
   useEffect(() => {
     if (!activeKey || !activeWorkspace) return
-    const timeoutMinutes = activeWorkspace.autoLockMinutes || DEFAULT_AUTO_LOCK_MINUTES
+    const timeoutMinutes = activeWorkspace.autoLockMinutes ?? DEFAULT_AUTO_LOCK_MINUTES
     if (timeoutMinutes <= 0) return
     const timeoutMs = timeoutMinutes * 60 * 1000
 
@@ -557,11 +617,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       activeKey,
       cipher,
       isUnlocked: Boolean(activeKey && activeWorkspace),
+      isGuest: activeWorkspace?.authProvider === 'guest',
       selectWorkspace,
       findWorkspaceByEmail,
       createWorkspace,
       unlockWorkspace,
       unlockWorkspaceByEmail,
+      enterGuestMode,
       signInWithGoogle,
       signOutGoogle,
       lockWorkspace,
@@ -584,6 +646,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       createWorkspace,
       unlockWorkspace,
       unlockWorkspaceByEmail,
+      enterGuestMode,
       signInWithGoogle,
       signOutGoogle,
       lockWorkspace,

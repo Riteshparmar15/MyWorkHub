@@ -5,6 +5,7 @@ import {
   History,
   KeyRound,
   Lock,
+  LogIn,
   ShieldAlert,
   ShieldCheck,
   Trash2,
@@ -42,6 +43,7 @@ import {
 } from '@/lib/backup/backup-service'
 import { APP_FULL_NAME, APP_NAME, APP_TAGLINE } from '@/lib/constants'
 import { evaluatePassphrase } from '@/lib/crypto/passphrase-policy'
+import { formatGoogleAuthError } from '@/lib/firebase'
 import {
   clearLegacyPlaintextStorage,
   getLegacyMigrationStatus,
@@ -59,6 +61,10 @@ export function SettingsPage() {
   const {
     activeWorkspace,
     activeKey,
+    isGuest,
+    firebaseConfigured,
+    enterGuestMode,
+    signInWithGoogle,
     lockWorkspace,
     updateWorkspaceMetadata,
     rotatePassphrase,
@@ -322,10 +328,38 @@ export function SettingsPage() {
               </p>
             </div>
           </div>
-          <Button type="button" variant="outline" size="sm" onClick={lockWorkspace}>
-            <Lock className="h-3.5 w-3.5" /> Lock now
-          </Button>
+          {isGuest ? (
+            <Button type="button" variant="outline" size="sm" onClick={() => void enterGuestMode()}>
+              Reset guest visit
+            </Button>
+          ) : (
+            <Button type="button" variant="outline" size="sm" onClick={lockWorkspace}>
+              <Lock className="h-3.5 w-3.5" /> Lock now
+            </Button>
+          )}
         </div>
+
+        {isGuest ? (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warning/35 bg-warning/10 p-3.5 text-xs text-foreground">
+            <p className="min-w-0 flex-1 leading-relaxed">
+              <strong>Temporary Guest Session:</strong> You are visiting MyWorkHub as a guest user. This session is temporary for exploring the site, and its ephemeral encryption key lives only in memory for this visit.
+            </p>
+            {firebaseConfigured ? (
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => {
+                  void signInWithGoogle(false)
+                    .then(() => toast.success('Signed in with Google'))
+                    .catch((err) => toast.error(formatGoogleAuthError(err)))
+                }}
+              >
+                <LogIn className="h-3.5 w-3.5" />
+                Sign in with Google
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
 
         {/* Workspace profile info */}
         {activeWorkspace ? (
@@ -392,51 +426,53 @@ export function SettingsPage() {
           </div>
         </div>
 
-        {/* Change Passphrase (Key Rotation) */}
-        <form
-          onSubmit={handleRotatePassphrase}
-          className="space-y-3 rounded-md border border-border bg-surface-secondary/50 p-4"
-        >
-          <div className="flex items-center gap-2">
-            <KeyRound className="h-4 w-4 text-brand-blue" />
-            <p className="text-card-title text-foreground">Change passphrase (full key rotation)</p>
-          </div>
-          <p className="text-meta">
-            Re-encrypts all records with a fresh salt and new AES-256-GCM key after verifying your current passphrase.
-          </p>
-          <div className="grid gap-3 sm:grid-cols-3">
-            <div className="space-y-1">
-              <Label htmlFor="rot-current">Current passphrase</Label>
-              <Input
-                id="rot-current"
-                type="password"
-                value={currentPass}
-                onChange={(e) => setCurrentPass(e.target.value)}
-              />
+        {/* Change Passphrase (Key Rotation) — only for persistent passphrase accounts */}
+        {!isGuest && activeWorkspace?.authProvider !== 'google' ? (
+          <form
+            onSubmit={handleRotatePassphrase}
+            className="space-y-3 rounded-md border border-border bg-surface-secondary/50 p-4"
+          >
+            <div className="flex items-center gap-2">
+              <KeyRound className="h-4 w-4 text-brand-blue" />
+              <p className="text-card-title text-foreground">Change passphrase (full key rotation)</p>
             </div>
-            <div className="space-y-1">
-              <Label htmlFor="rot-new">New passphrase ({newPassStrength.label})</Label>
-              <Input
-                id="rot-new"
-                type="password"
-                value={newPass}
-                onChange={(e) => setNewPass(e.target.value)}
-              />
+            <p className="text-meta">
+              Re-encrypts all records with a fresh salt and new AES-256-GCM key after verifying your current passphrase.
+            </p>
+            <div className="grid gap-3 sm:grid-cols-3">
+              <div className="space-y-1">
+                <Label htmlFor="rot-current">Current passphrase</Label>
+                <Input
+                  id="rot-current"
+                  type="password"
+                  value={currentPass}
+                  onChange={(e) => setCurrentPass(e.target.value)}
+                />
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="rot-new">New passphrase ({newPassStrength.label})</Label>
+                <Input
+                  id="rot-new"
+                  type="password"
+                  value={newPass}
+                  onChange={(e) => setNewPass(e.target.value)}
+                />
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="rot-confirm">Confirm new passphrase</Label>
+                <Input
+                  id="rot-confirm"
+                  type="password"
+                  value={confirmPass}
+                  onChange={(e) => setConfirmPass(e.target.value)}
+                />
+              </div>
             </div>
-            <div className="space-y-1">
-              <Label htmlFor="rot-confirm">Confirm new passphrase</Label>
-              <Input
-                id="rot-confirm"
-                type="password"
-                value={confirmPass}
-                onChange={(e) => setConfirmPass(e.target.value)}
-              />
-            </div>
-          </div>
-          <Button type="submit" size="sm" disabled={rotating}>
-            {rotating ? 'Rotating keys & re-encrypting...' : 'Rotate passphrase'}
-          </Button>
-        </form>
+            <Button type="submit" size="sm" disabled={rotating}>
+              {rotating ? 'Rotating keys & re-encrypting...' : 'Rotate passphrase'}
+            </Button>
+          </form>
+        ) : null}
 
         {/* Encrypted Backup & Snapshots */}
         <div className="space-y-3 rounded-md border border-border bg-surface-secondary/50 p-4">
@@ -577,25 +613,43 @@ export function SettingsPage() {
           </ul>
         </div>
 
-        {/* Delete Workspace */}
+        {/* Delete / Clear Workspace */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
           <div>
-            <p className="text-card-title text-danger">Delete active workspace</p>
+            <p className="text-card-title text-danger">
+              {isGuest ? 'Clear temporary guest data' : 'Delete active workspace'}
+            </p>
             <p className="text-meta">
-              Permanently deletes this workspace, its encrypted records, and its local snapshots.
+              {isGuest
+                ? 'Wipes temporary guest tasks, notes, projects, and snapshots and starts a fresh guest visit.'
+                : 'Permanently deletes this workspace, its encrypted records, and its local snapshots.'}
             </p>
           </div>
-          <Button
-            type="button"
-            variant="destructive"
-            size="sm"
-            onClick={() => {
-              setDeleteWsText('')
-              setDeleteWsOpen(true)
-            }}
-          >
-            <Trash2 className="h-3.5 w-3.5" /> Delete workspace
-          </Button>
+          {isGuest ? (
+            <Button
+              type="button"
+              variant="destructive"
+              size="sm"
+              onClick={() => {
+                void enterGuestMode()
+                toast.success('Guest workspace cleared')
+              }}
+            >
+              <Trash2 className="h-3.5 w-3.5" /> Clear guest data
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              variant="destructive"
+              size="sm"
+              onClick={() => {
+                setDeleteWsText('')
+                setDeleteWsOpen(true)
+              }}
+            >
+              <Trash2 className="h-3.5 w-3.5" /> Delete workspace
+            </Button>
+          )}
         </div>
       </section>
 

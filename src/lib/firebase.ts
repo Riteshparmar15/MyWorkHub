@@ -80,3 +80,20 @@ export function createGoogleProvider(): GoogleAuthProvider {
   provider.setCustomParameters({ prompt: 'select_account' })
   return provider
 }
+
+export function formatGoogleAuthError(err: unknown): string {
+  const code = (err as { code?: string })?.code
+  if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+    return 'Google sign-in was cancelled.'
+  }
+  if (code === 'auth/unauthorized-domain') {
+    const host = typeof window !== 'undefined' ? window.location.hostname : ''
+    return host === '127.0.0.1'
+      ? '127.0.0.1 is not authorized in Firebase Console. Use http://localhost:5173 or continue in Temporary Guest Mode.'
+      : `Domain "${host || 'current domain'}" is not authorized in Firebase Console (Authentication → Settings → Authorized domains).`
+  }
+  if (err instanceof Error && err.message) {
+    return err.message
+  }
+  return 'Could not sign in with Google. Please try again.'
+}

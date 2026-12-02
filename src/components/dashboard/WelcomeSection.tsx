@@ -33,7 +33,7 @@ export function WelcomeSection({
   onRangeChange,
   onQuickCreateTask,
 }: WelcomeSectionProps) {
-  const { activeWorkspace, googleUser } = useAuth()
+  const { activeWorkspace, googleUser, isGuest } = useAuth()
   const { cloudSyncStatus } = useWorkspace()
   const [profileName, setProfileName] = useState(() => loadSettings().profileName)
   const [now, setNow] = useState(() => new Date())
@@ -53,11 +53,13 @@ export function WelcomeSection({
     return () => window.clearInterval(timer)
   }, [])
 
-  const userEmail = googleUser?.email || activeWorkspace?.email || ''
-  const resolvedName = deriveDisplayName(
-    googleUser?.displayName || activeWorkspace?.name || profileName,
-    userEmail,
-  )
+  const userEmail = isGuest ? '' : googleUser?.email || activeWorkspace?.email || ''
+  const resolvedName = isGuest
+    ? 'Guest'
+    : deriveDisplayName(
+        googleUser?.displayName || activeWorkspace?.name || profileName,
+        userEmail,
+      )
   const firstName = resolvedName.split(' ')[0] || resolvedName
   const signedInAt = formatLoginTime(activeWorkspace?.lastUnlockedAt)
 
@@ -73,7 +75,7 @@ export function WelcomeSection({
             title="Encrypted locally with AES-256-GCM"
           >
             <Lock className="h-2.5 w-2.5 text-success" aria-hidden="true" />
-            Local-first · AES-256-GCM
+            {isGuest ? 'Temporary Guest Visit · Local AES-256-GCM' : 'Local-first · AES-256-GCM'}
           </span>
           {cloudSyncStatus === 'synced' ? (
             <span className="inline-flex items-center gap-1 rounded-full bg-success/12 px-2 py-0.5 text-[11px] font-medium text-success">

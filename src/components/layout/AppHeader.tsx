@@ -1,6 +1,7 @@
-import { BarChart3, ChevronRight, Database, Lock, LogOut, Menu, Search, User, Users } from 'lucide-react'
+import { BarChart3, ChevronRight, Database, Lock, LogIn, LogOut, Menu, RefreshCw, Search, User, Users } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { toast } from 'sonner'
 import { ThemeToggle } from '@/components/common/ThemeToggle'
 import { NotificationPanel } from '@/components/layout/NotificationPanel'
 import { QuickCreateMenu } from '@/components/layout/QuickCreateMenu'
@@ -18,6 +19,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts'
 import { useSidebar } from '@/hooks/useSidebar'
+import { formatGoogleAuthError } from '@/lib/firebase'
 import { getPageMeta } from '@/lib/navigation'
 import { loadSettings } from '@/lib/settings'
 import { useAuth } from '@/providers/AuthProvider'
@@ -44,7 +46,7 @@ function breadcrumbFor(pathname: string) {
 export function AppHeader() {
   const location = useLocation()
   const navigate = useNavigate()
-  const { activeWorkspace, workspaces, lockWorkspace, signOutGoogle, switchWorkspace } = useAuth()
+  const { activeWorkspace, workspaces, isGuest, firebaseConfigured, enterGuestMode, lockWorkspace, signInWithGoogle, signOutGoogle, switchWorkspace } = useAuth()
   const page = getPageMeta(location.pathname)
   const crumbs = breadcrumbFor(location.pathname)
   const { setMobileOpen } = useSidebar()
@@ -122,16 +124,29 @@ export function AppHeader() {
             <QuickCreateMenu />
             <NotificationPanel />
             <ThemeToggle />
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              className="text-muted-foreground hover:text-foreground"
-              onClick={lockWorkspace}
-              aria-label="Lock workspace"
-              title="Lock workspace"
-            >
-              <Lock className="h-4 w-4" />
-            </Button>
+            {isGuest ? (
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                className="text-muted-foreground hover:text-foreground"
+                onClick={() => void enterGuestMode()}
+                aria-label="Reset temporary guest visit"
+                title="Reset temporary guest visit"
+              >
+                <RefreshCw className="h-4 w-4" />
+              </Button>
+            ) : (
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                className="text-muted-foreground hover:text-foreground"
+                onClick={lockWorkspace}
+                aria-label="Lock workspace"
+                title="Lock workspace"
+              >
+                <Lock className="h-4 w-4" />
+              </Button>
+            )}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button
@@ -173,16 +188,39 @@ export function AppHeader() {
                   Analytics
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
-                {workspaces.length > 1 ? (
-                  <DropdownMenuItem onClick={() => switchWorkspace()}>
-                    <Users className="text-muted-foreground" />
-                    Switch workspace
-                  </DropdownMenuItem>
-                ) : null}
-                <DropdownMenuItem onClick={lockWorkspace}>
-                  <Lock className="text-muted-foreground" />
-                  Lock workspace
-                </DropdownMenuItem>
+                {isGuest ? (
+                  <>
+                    {firebaseConfigured ? (
+                      <DropdownMenuItem
+                        onClick={() => {
+                          void signInWithGoogle(false)
+                            .then(() => toast.success('Signed in with Google'))
+                            .catch((err) => toast.error(formatGoogleAuthError(err)))
+                        }}
+                      >
+                        <LogIn className="text-muted-foreground" />
+                        Sign in with Google
+                      </DropdownMenuItem>
+                    ) : null}
+                    <DropdownMenuItem onClick={() => void enterGuestMode()}>
+                      <RefreshCw className="text-muted-foreground" />
+                      Reset guest visit
+                    </DropdownMenuItem>
+                  </>
+                ) : (
+                  <>
+                    {workspaces.length > 1 ? (
+                      <DropdownMenuItem onClick={() => switchWorkspace()}>
+                        <Users className="text-muted-foreground" />
+                        Switch workspace
+                      </DropdownMenuItem>
+                    ) : null}
+                    <DropdownMenuItem onClick={lockWorkspace}>
+                      <Lock className="text-muted-foreground" />
+                      Lock workspace
+                    </DropdownMenuItem>
+                  </>
+                )}
                 {activeWorkspace?.authProvider === 'google' ? (
                   <DropdownMenuItem onClick={() => void signOutGoogle()}>
                     <LogOut className="text-muted-foreground" />

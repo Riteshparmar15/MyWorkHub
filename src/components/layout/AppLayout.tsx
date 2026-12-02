@@ -1,24 +1,30 @@
 import { motion } from 'framer-motion'
+import { AlertTriangle, Info, LogIn, RefreshCw } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
-import { AlertTriangle } from 'lucide-react'
+import { toast } from 'sonner'
 import { ErrorBoundary } from '@/components/common/ErrorBoundary'
 import { AppHeader } from '@/components/layout/AppHeader'
 import { AppSidebar } from '@/components/layout/AppSidebar'
 import { MobileBottomNav } from '@/components/layout/MobileBottomNav'
+import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent } from '@/components/ui/sheet'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { SidebarContext } from '@/hooks/useSidebar'
 import { SIDEBAR_COLLAPSED_WIDTH, SIDEBAR_WIDTH } from '@/lib/constants'
+import { formatGoogleAuthError } from '@/lib/firebase'
 import { prefetchRoute } from '@/lib/lazy-pages'
 import { cn } from '@/lib/utils'
+import { useAuth } from '@/providers/AuthProvider'
 import { useWorkspace } from '@/providers/WorkspaceProvider'
 
 export function AppLayout() {
   const location = useLocation()
   const isDesktop = useMediaQuery('(min-width: 1024px)')
+  const { isGuest, firebaseConfigured, enterGuestMode, signInWithGoogle } = useAuth()
   const { corruptedRecordCount, loadError } = useWorkspace()
+  const [googleSigningIn, setGoogleSigningIn] = useState(false)
   const [collapsed, setCollapsed] = useState(() => {
     try {
       return localStorage.getItem('myworkhub.sidebar.collapsed') === 'true'
@@ -105,6 +111,56 @@ export function AppLayout() {
               id="main-content"
               className="mx-auto w-full max-w-[1440px] px-4 py-4 pb-20 sm:px-5 sm:py-5 lg:p-6 lg:pb-6"
             >
+              {isGuest ? (
+                <div
+                  role="status"
+                  className="mb-4 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-warning/35 bg-warning/10 px-4 py-2.5 text-xs text-foreground"
+                >
+                  <div className="flex items-start gap-2.5">
+                    <Info className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden="true" />
+                    <p className="leading-snug">
+                      <strong className="font-semibold">Temporary Guest Mode:</strong> You are visiting MyWorkHub as a guest user. This session is temporary for previewing the site and resets on refresh or when you start a new visit.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {firebaseConfigured ? (
+                      <Button
+                        type="button"
+                        variant="default"
+                        size="sm"
+                        disabled={googleSigningIn}
+                        onClick={() => {
+                          setGoogleSigningIn(true)
+                          void signInWithGoogle(false)
+                            .then(() => {
+                              toast.success('Signed in with Google')
+                            })
+                            .catch((err) => {
+                              toast.error(formatGoogleAuthError(err))
+                            })
+                            .finally(() => {
+                              setGoogleSigningIn(false)
+                            })
+                        }}
+                        className="h-7 rounded-lg text-[11px]"
+                      >
+                        <LogIn className="h-3 w-3" />
+                        {googleSigningIn ? 'Signing in...' : 'Sign in with Google'}
+                      </Button>
+                    ) : null}
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => void enterGuestMode()}
+                      className="h-7 rounded-lg text-[11px]"
+                    >
+                      <RefreshCw className="h-3 w-3" />
+                      Reset guest visit
+                    </Button>
+                  </div>
+                </div>
+              ) : null}
               {(loadError || corruptedRecordCount > 0) && (
                 <div
                   role="alert"
