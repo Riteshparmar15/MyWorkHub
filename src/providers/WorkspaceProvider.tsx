@@ -94,6 +94,7 @@ type WorkspaceContextValue = {
       priority?: Priority
       category?: TaskCategory
       projectId?: string | null
+      clientId?: string | null
       dueDate?: string | null
     },
   ) => Task | null
@@ -709,6 +710,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         status: draft.status,
         category: draft.category,
         projectId: draft.projectId,
+        clientId: draft.clientId ?? null,
         dueDate: draft.dueDate,
         startDate: draft.startDate,
         myDay: draft.myDay ?? false,
@@ -862,6 +864,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         priority?: Priority
         category?: TaskCategory
         projectId?: string | null
+        clientId?: string | null
         dueDate?: string | null
       },
     ) => {
@@ -875,6 +878,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         status: 'todo',
         category: options?.category ?? item.category ?? 'Personal',
         projectId: options?.projectId ?? item.projectId,
+        clientId: options?.clientId ?? null,
         dueDate: options?.dueDate ?? item.dueDate ?? null,
         startDate: null,
         myDay: true,
@@ -1050,7 +1054,14 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const deleteClient = useCallback(
     (id: string) => {
       setClients((prev) => prev.filter((client) => client.id !== id))
-      markDirty('client')
+      setTasks((prev) =>
+        prev.map((task) =>
+          task.clientId === id
+            ? { ...task, clientId: null, updatedAt: nowIso() }
+            : task,
+        ),
+      )
+      markDirty('client', 'task')
     },
     [markDirty],
   )

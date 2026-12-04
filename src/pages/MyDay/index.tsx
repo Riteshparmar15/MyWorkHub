@@ -53,6 +53,7 @@ export function MyDayPage() {
   const {
     tasks,
     projects,
+    clients,
     dailyNotes: dailyNotesMap,
     setDailyNote,
     timeBlocks: timeBlocksMap,
@@ -662,6 +663,7 @@ export function MyDayPage() {
       <TaskDetailPanel
         task={selectedTask}
         projects={projects}
+        clients={clients}
         open={detailOpen}
         onOpenChange={setDetailOpen}
         onEdit={(task) => {
@@ -677,6 +679,7 @@ export function MyDayPage() {
         open={formOpen}
         onOpenChange={setFormOpen}
         projects={projects}
+        clients={clients}
         initialTask={editingTask}
         defaults={{ myDay: isToday, dueDate: selectedDate, startDate: selectedDate }}
         onSubmit={(draft) => {

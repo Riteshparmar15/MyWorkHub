@@ -34,6 +34,7 @@ export type Task = {
   status: TaskStatus
   category: TaskCategory
   projectId: string | null
+  clientId?: string | null
   dueDate: string | null
   startDate: string | null
   createdAt: string
@@ -150,6 +151,7 @@ export type TaskDraft = {
   status: TaskStatus
   category: TaskCategory
   projectId: string | null
+  clientId?: string | null
   dueDate: string | null
   startDate: string | null
   myDay?: boolean

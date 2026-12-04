@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion'
-import { Calendar, CheckCircle2, Circle, MoreHorizontal } from 'lucide-react'
+import { Briefcase, Calendar, CheckCircle2, Circle, MoreHorizontal } from 'lucide-react'
 import { toast } from 'sonner'
 import { PriorityBadge } from '@/components/common/PriorityBadge'
 import { StatusBadge } from '@/components/common/StatusBadge'
@@ -11,13 +11,14 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { formatShortDate, getProjectName, statusLabel } from '@/lib/workspace-utils'
+import { formatShortDate, getClientName, getProjectName, statusLabel } from '@/lib/workspace-utils'
 import { cn } from '@/lib/utils'
-import type { Project, Task } from '@/types'
+import type { Client, Project, Task } from '@/types'
 
 type TaskCardProps = {
   task: Task
   projects: Project[]
+  clients?: Client[]
   onOpen: (task: Task) => void
   onToggleComplete: (taskId: string) => void
   onEdit: (task: Task) => void
@@ -28,6 +29,7 @@ type TaskCardProps = {
 export function TaskCard({
   task,
   projects,
+  clients = [],
   onOpen,
   onToggleComplete,
   onEdit,
@@ -104,8 +106,14 @@ export function TaskCard({
               {task.category}
             </span>
           </div>
-          <div className="mt-2 flex flex-wrap items-center gap-3 text-[11px] text-muted-foreground">
+          <div className="mt-2 flex flex-wrap items-center gap-2.5 text-[11px] text-muted-foreground">
             <span>{getProjectName(projects, task.projectId)}</span>
+            {task.clientId ? (
+              <span className="inline-flex items-center gap-1 rounded-full bg-soft px-2 py-0.5 font-medium text-brand-blue">
+                <Briefcase className="h-3 w-3" />
+                {getClientName(clients, task.clientId)}
+              </span>
+            ) : null}
             <span className="inline-flex items-center gap-1">
               <Calendar className="h-3 w-3" />
               {formatShortDate(task.dueDate)}

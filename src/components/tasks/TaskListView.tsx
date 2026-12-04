@@ -2,6 +2,7 @@ import { motion } from 'framer-motion'
 import {
   Archive,
   ArchiveRestore,
+  Briefcase,
   Calendar,
   CheckCircle2,
   Circle,
@@ -22,15 +23,17 @@ import {
 import { cn } from '@/lib/utils'
 import {
   formatShortDate,
+  getClientName,
   getProjectName,
   statusLabel,
   todayISO,
 } from '@/lib/workspace-utils'
-import type { Project, Task } from '@/types'
+import type { Client, Project, Task } from '@/types'
 
 type TaskListViewProps = {
   tasks: Task[]
   projects: Project[]
+  clients?: Client[]
   selectedIds: string[]
   onToggleSelect: (taskId: string) => void
   onToggleSelectAll: () => void
@@ -45,6 +48,7 @@ type TaskListViewProps = {
 export function TaskListView({
   tasks,
   projects,
+  clients = [],
   selectedIds,
   onToggleSelect,
   onToggleSelectAll,
@@ -73,7 +77,7 @@ export function TaskListView({
         <span>Status</span>
         <span>Priority</span>
         <span>Due date</span>
-        <span>Project</span>
+        <span>Project / Client</span>
         <span className="sr-only">Actions</span>
       </div>
 
@@ -155,6 +159,15 @@ export function TaskListView({
                       <span className="truncate">{getProjectName(projects, task.projectId)}</span>
                     </>
                   ) : null}
+                  {task.clientId ? (
+                    <>
+                      <span>·</span>
+                      <span className="inline-flex items-center gap-1 truncate text-brand-blue">
+                        <Briefcase className="h-3 w-3 shrink-0" />
+                        {getClientName(clients, task.clientId)}
+                      </span>
+                    </>
+                  ) : null}
                 </div>
               </button>
 
@@ -186,6 +199,12 @@ export function TaskListView({
 
               <div className="hidden min-w-0 text-meta md:block">
                 <span className="block truncate">{getProjectName(projects, task.projectId)}</span>
+                {task.clientId ? (
+                  <span className="mt-0.5 inline-flex max-w-full items-center gap-1 truncate text-[11px] font-medium text-brand-blue">
+                    <Briefcase className="h-3 w-3 shrink-0" />
+                    <span className="truncate">{getClientName(clients, task.clientId)}</span>
+                  </span>
+                ) : null}
               </div>
 
               <DropdownMenu>

@@ -1,13 +1,14 @@
 import { AnimatePresence } from 'framer-motion'
 import { TaskCard } from '@/components/tasks/TaskCard'
 import { statusLabel } from '@/lib/workspace-utils'
-import type { Project, Task, TaskStatus } from '@/types'
+import type { Client, Project, Task, TaskStatus } from '@/types'
 
 const columns: TaskStatus[] = ['todo', 'in_progress', 'completed']
 
 type TaskKanbanProps = {
   tasks: Task[]
   projects: Project[]
+  clients?: Client[]
   onOpen: (task: Task) => void
   onToggleComplete: (taskId: string) => void
   onEdit: (task: Task) => void
@@ -18,6 +19,7 @@ type TaskKanbanProps = {
 export function TaskKanban({
   tasks,
   projects,
+  clients = [],
   onOpen,
   onToggleComplete,
   onEdit,
@@ -60,6 +62,7 @@ export function TaskKanban({
                     <TaskCard
                       task={task}
                       projects={projects}
+                      clients={clients}
                       onOpen={onOpen}
                       onToggleComplete={onToggleComplete}
                       onEdit={onEdit}

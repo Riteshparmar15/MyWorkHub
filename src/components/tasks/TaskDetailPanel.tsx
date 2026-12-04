@@ -1,6 +1,7 @@
 import {
   Archive,
   ArchiveRestore,
+  Briefcase,
   Calendar,
   Clock,
   Copy,
@@ -16,14 +17,17 @@ import {
   PRIORITIES,
   TASK_STATUSES,
   formatDisplayDate,
+  getClientLabel,
+  getClientName,
   getProjectName,
   statusLabel,
 } from '@/lib/workspace-utils'
-import type { Priority, Project, Task, TaskStatus } from '@/types'
+import type { Client, Priority, Project, Task, TaskStatus } from '@/types'
 
 type TaskDetailPanelProps = {
   task: Task | null
   projects: Project[]
+  clients?: Client[]
   open: boolean
   onOpenChange: (open: boolean) => void
   onEdit: (task: Task) => void
@@ -37,6 +41,7 @@ type TaskDetailPanelProps = {
 export function TaskDetailPanel({
   task,
   projects,
+  clients = [],
   open,
   onOpenChange,
   onEdit,
@@ -121,6 +126,46 @@ export function TaskDetailPanel({
                       ))}
                     </Select>
                   </div>
+                  <div className="space-y-1.5">
+                    <label htmlFor="detail-project" className="text-label">
+                      Project
+                    </label>
+                    <Select
+                      id="detail-project"
+                      value={task.projectId ?? ''}
+                      onChange={(event) =>
+                        onUpdateTask(task.id, { projectId: event.target.value || null })
+                      }
+                      className="h-9 text-xs"
+                    >
+                      <option value="">No project</option>
+                      {projects.map((project) => (
+                        <option key={project.id} value={project.id}>
+                          {project.name}
+                        </option>
+                      ))}
+                    </Select>
+                  </div>
+                  <div className="space-y-1.5">
+                    <label htmlFor="detail-client" className="text-label">
+                      Client
+                    </label>
+                    <Select
+                      id="detail-client"
+                      value={task.clientId ?? ''}
+                      onChange={(event) =>
+                        onUpdateTask(task.id, { clientId: event.target.value || null })
+                      }
+                      className="h-9 text-xs"
+                    >
+                      <option value="">No client</option>
+                      {clients.map((client) => (
+                        <option key={client.id} value={client.id}>
+                          {getClientLabel(client)}
+                        </option>
+                      ))}
+                    </Select>
+                  </div>
                 </div>
               ) : null}
 
@@ -130,6 +175,13 @@ export function TaskDetailPanel({
                   <span className="text-text-secondary">Project</span>
                   <span className="ml-auto font-medium text-foreground">
                     {getProjectName(projects, task.projectId)}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Briefcase className="h-4 w-4 text-brand-blue" />
+                  <span className="text-text-secondary">Client</span>
+                  <span className="ml-auto font-medium text-foreground">
+                    {getClientName(clients, task.clientId)}
                   </span>
                 </div>
                 <div className="flex items-center gap-2">

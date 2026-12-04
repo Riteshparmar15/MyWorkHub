@@ -45,6 +45,7 @@ export function CalendarPage() {
   const {
     tasks,
     projects,
+    clients,
     calendarEvents: standaloneEvents,
     addCalendarEvent,
     updateCalendarEvent,
@@ -664,6 +665,7 @@ export function CalendarPage() {
         open={taskFormOpen}
         onOpenChange={setTaskFormOpen}
         projects={projects}
+        clients={clients}
         initialTask={editingTask}
         defaults={{
           dueDate: selectedDate,
@@ -687,6 +689,7 @@ export function CalendarPage() {
       <TaskDetailPanel
         task={selectedTask}
         projects={projects}
+        clients={clients}
         open={taskDetailOpen}
         onOpenChange={setTaskDetailOpen}
         onEdit={(task) => {

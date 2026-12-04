@@ -1,4 +1,4 @@
-import type { Priority, Project, ProjectStatus, Task, TaskStatus } from '@/types'
+import type { Client, Priority, Project, ProjectStatus, Task, TaskStatus } from '@/types'
 
 export const TASK_CATEGORIES = [
   'Office',
@@ -108,6 +108,16 @@ export function formatShortDate(date: string | null | undefined) {
 export function getProjectName(projects: Project[], projectId: string | null) {
   if (!projectId) return 'No project'
   return projects.find((project) => project.id === projectId)?.name ?? 'Unknown project'
+}
+
+export function getClientLabel(client: Pick<Client, 'name' | 'businessName'>) {
+  return client.businessName || client.name
+}
+
+export function getClientName(clients: Client[], clientId: string | null | undefined) {
+  if (!clientId) return 'No client'
+  const match = clients.find((client) => client.id === clientId)
+  return match ? getClientLabel(match) : 'Unknown client'
 }
 
 export function getTaskProgress(tasks: Task[]) {

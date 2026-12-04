@@ -1,6 +1,8 @@
 import {
   Briefcase,
   Calendar,
+  CheckCircle2,
+  Circle,
   ExternalLink,
   Mail,
   Phone,
@@ -10,26 +12,33 @@ import {
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
+import { PriorityBadge } from '@/components/common/PriorityBadge'
 import { StatusBadge } from '@/components/common/StatusBadge'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Textarea } from '@/components/ui/textarea'
 import { formatRelativeTime } from '@/lib/dashboard-utils'
+import { cn } from '@/lib/utils'
 import {
   CLIENT_STATUSES,
   clientStatusLabel,
   createId,
   formatDisplayDate,
+  formatShortDate,
+  getProjectName,
+  statusLabel,
   todayISO,
 } from '@/lib/workspace-utils'
-import type { Client, ClientStatus, Project } from '@/types'
+import type { Client, ClientStatus, Project, Task } from '@/types'
 
-type ProfileTab = 'overview' | 'projects' | 'followups' | 'notes' | 'activity'
+type ProfileTab = 'overview' | 'tasks' | 'projects' | 'followups' | 'notes' | 'activity'
 
 const TABS: { id: ProfileTab; label: string }[] = [
   { id: 'overview', label: 'Overview' },
+  { id: 'tasks', label: 'Tasks' },
   { id: 'projects', label: 'Projects' },
   { id: 'followups', label: 'Follow-ups' },
   { id: 'notes', label: 'Notes' },
@@ -39,21 +48,29 @@ const TABS: { id: ProfileTab; label: string }[] = [
 type ClientDetailSheetProps = {
   client: Client | null
   projects: Project[]
+  tasks?: Task[]
   open: boolean
   onOpenChange: (open: boolean) => void
   onUpdateClient: (id: string, patch: Partial<Client>) => void
   onEdit: (client: Client) => void
   onDelete: (client: Client) => void
+  onAddTask?: (client: Client) => void
+  onToggleTaskComplete?: (taskId: string) => void
+  onOpenTask?: (task: Task) => void
 }
 
 export function ClientDetailSheet({
   client,
   projects,
+  tasks = [],
   open,
   onOpenChange,
   onUpdateClient,
   onEdit,
   onDelete,
+  onAddTask,
+  onToggleTaskComplete,
+  onOpenTask,
 }: ClientDetailSheetProps) {
   const [tab, setTab] = useState<ProfileTab>('overview')
   const [logSummary, setLogSummary] = useState('')
@@ -63,6 +80,9 @@ export function ClientDetailSheet({
   if (!client) return null
 
   const linkedProjects = projects.filter((p) => client.projectIds.includes(p.id))
+  const clientTasks = tasks.filter(
+    (task) => task.clientId === client.id && task.status !== 'archived',
+  )
   const sortedHistory = [...client.contactHistory].sort((a, b) => b.date.localeCompare(a.date))
   const lastContact = sortedHistory[0]?.date ?? null
 
@@ -120,6 +140,11 @@ export function ClientDetailSheet({
                 onClick={() => setTab(item.id)}
               >
                 {item.label}
+                {item.id === 'tasks' && clientTasks.length > 0 ? (
+                  <Badge variant="outline" className="ml-1">
+                    {clientTasks.length}
+                  </Badge>
+                ) : null}
               </Button>
             ))}
           </div>
@@ -190,6 +215,69 @@ export function ClientDetailSheet({
                     </div>
                   ) : null}
                 </div>
+              </div>
+            ) : null}
+
+            {tab === 'tasks' ? (
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-label">Client tasks ({clientTasks.length})</p>
+                  {onAddTask ? (
+                    <Button type="button" size="sm" variant="mint" onClick={() => onAddTask(client)}>
+                      <Plus className="h-3.5 w-3.5" /> Add task
+                    </Button>
+                  ) : null}
+                </div>
+                {clientTasks.length === 0 ? (
+                  <p className="rounded-lg border border-dashed border-border p-4 text-center text-meta">
+                    No tasks assigned to this client yet.
+                  </p>
+                ) : (
+                  <ul className="divide-y divide-border rounded-lg border border-border bg-card">
+                    {clientTasks.map((task) => {
+                      const completed = task.status === 'completed'
+                      return (
+                        <li key={task.id} className="flex items-center gap-3 px-3.5 py-2.5">
+                          {onToggleTaskComplete ? (
+                            <button
+                              type="button"
+                              onClick={() => onToggleTaskComplete(task.id)}
+                              className="shrink-0 text-muted-foreground transition-ui hover:text-brand-teal"
+                              aria-label={
+                                completed ? `Reopen "${task.title}"` : `Complete "${task.title}"`
+                              }
+                            >
+                              {completed ? (
+                                <CheckCircle2 className="h-4 w-4 text-brand-teal" />
+                              ) : (
+                                <Circle className="h-4 w-4" />
+                              )}
+                            </button>
+                          ) : null}
+                          <button
+                            type="button"
+                            onClick={() => onOpenTask?.(task)}
+                            className="min-w-0 flex-1 text-left"
+                          >
+                            <p
+                              className={cn(
+                                'truncate text-[13px] font-medium text-foreground hover:text-brand-blue',
+                                completed && 'line-through opacity-70',
+                              )}
+                            >
+                              {task.title}
+                            </p>
+                            <p className="truncate text-meta">
+                              {getProjectName(projects, task.projectId)} · {statusLabel(task.status)} · Due{' '}
+                              {formatShortDate(task.dueDate)}
+                            </p>
+                          </button>
+                          <PriorityBadge priority={task.priority} />
+                        </li>
+                      )
+                    })}
+                  </ul>
+                )}
               </div>
             ) : null}
 

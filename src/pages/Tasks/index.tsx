@@ -1,8 +1,10 @@
 import {
   Archive,
+  Briefcase,
   CalendarDays,
   CheckCircle2,
   CheckSquare,
+  FolderKanban,
   LayoutGrid,
   List,
   Plus,
@@ -27,6 +29,9 @@ import {
   PRIORITIES,
   TASK_CATEGORIES,
   TASK_STATUSES,
+  getClientLabel,
+  getClientName,
+  getProjectName,
   priorityRank,
   statusLabel,
 } from '@/lib/workspace-utils'
@@ -35,11 +40,13 @@ import type { Priority, Task, TaskDraft, TaskStatus } from '@/types'
 
 type ViewMode = 'list' | 'kanban' | 'calendar'
 type SortMode = 'priority' | 'due' | 'updated' | 'title'
+type GroupMode = 'none' | 'client' | 'project'
 
 export function TasksPage() {
   const {
     tasks,
     projects,
+    clients,
     addTask,
     updateTask,
     deleteTask,
@@ -54,6 +61,8 @@ export function TasksPage() {
   const [priorityFilter, setPriorityFilter] = useState<Priority | 'all'>('all')
   const [categoryFilter, setCategoryFilter] = useState<string>('all')
   const [projectFilter, setProjectFilter] = useState<string>('all')
+  const [clientFilter, setClientFilter] = useState<string>('all')
+  const [groupBy, setGroupBy] = useState<GroupMode>('none')
   const [sort, setSort] = useState<SortMode>('priority')
   const [selectedIds, setSelectedIds] = useState<string[]>([])
 
@@ -70,11 +79,22 @@ export function TasksPage() {
     [tasks, selectedTaskId],
   )
 
-  const openCreate = useCallback(() => {
+  const openCreateWithDefaults = useCallback((defaults?: Partial<TaskDraft>) => {
     setEditingTask(null)
-    setFormDefaults(undefined)
+    setFormDefaults(defaults)
     setFormOpen(true)
   }, [])
+
+  const openCreate = useCallback(() => {
+    const nextDefaults: Partial<TaskDraft> = {}
+    if (projectFilter !== 'all' && projectFilter !== 'none') {
+      nextDefaults.projectId = projectFilter
+    }
+    if (clientFilter !== 'all' && clientFilter !== 'none') {
+      nextDefaults.clientId = clientFilter
+    }
+    openCreateWithDefaults(Object.keys(nextDefaults).length ? nextDefaults : undefined)
+  }, [clientFilter, openCreateWithDefaults, projectFilter])
 
   useCreateQueryFlag(openCreate)
 
@@ -91,10 +111,16 @@ export function TasksPage() {
       if (projectFilter !== 'all' && projectFilter !== 'none' && task.projectId !== projectFilter) {
         return false
       }
+      if (clientFilter === 'none' && (task.clientId ?? null) !== null) return false
+      if (clientFilter !== 'all' && clientFilter !== 'none' && task.clientId !== clientFilter) {
+        return false
+      }
       if (!query) return true
       return (
         task.title.toLowerCase().includes(query) ||
-        task.description.toLowerCase().includes(query)
+        task.description.toLowerCase().includes(query) ||
+        getProjectName(projects, task.projectId).toLowerCase().includes(query) ||
+        (task.clientId ? getClientName(clients, task.clientId).toLowerCase().includes(query) : false)
       )
     })
 
@@ -106,7 +132,64 @@ export function TasksPage() {
     })
 
     return next
-  }, [tasks, search, statusFilter, priorityFilter, categoryFilter, projectFilter, sort])
+  }, [
+    tasks,
+    projects,
+    clients,
+    search,
+    statusFilter,
+    priorityFilter,
+    categoryFilter,
+    projectFilter,
+    clientFilter,
+    sort,
+  ])
+
+  const groupedTasks = useMemo(() => {
+    if (groupBy === 'none') return []
+    const buckets = new Map<
+      string,
+      { key: string; label: string; isUnassigned: boolean; tasks: Task[]; defaults: Partial<TaskDraft> }
+    >()
+
+    for (const task of filteredTasks) {
+      const id = groupBy === 'client' ? (task.clientId ?? null) : task.projectId
+      const key = id ?? '__none__'
+      let bucket = buckets.get(key)
+      if (!bucket) {
+        const label =
+          groupBy === 'client'
+            ? id
+              ? getClientName(clients, id)
+              : 'No client (shared)'
+            : id
+              ? getProjectName(projects, id)
+              : 'No project'
+        const defaults: Partial<TaskDraft> =
+          groupBy === 'client'
+            ? {
+                ...(id ? { clientId: id } : { clientId: null }),
+                ...(projectFilter !== 'all' && projectFilter !== 'none'
+                  ? { projectId: projectFilter }
+                  : {}),
+              }
+            : {
+                ...(id ? { projectId: id } : { projectId: null }),
+                ...(clientFilter !== 'all' && clientFilter !== 'none'
+                  ? { clientId: clientFilter }
+                  : {}),
+              }
+        bucket = { key, label, isUnassigned: !id, tasks: [], defaults }
+        buckets.set(key, bucket)
+      }
+      bucket.tasks.push(task)
+    }
+
+    return Array.from(buckets.values()).sort((a, b) => {
+      if (a.isUnassigned !== b.isUnassigned) return a.isUnassigned ? 1 : -1
+      return a.label.localeCompare(b.label)
+    })
+  }, [clientFilter, clients, filteredTasks, groupBy, projectFilter, projects])
 
   const openEdit = (task: Task) => {
     setEditingTask(task)
@@ -138,6 +221,7 @@ export function TasksPage() {
       status: task.status === 'archived' ? 'todo' : task.status,
       category: task.category,
       projectId: task.projectId,
+      clientId: task.clientId ?? null,
       dueDate: task.dueDate,
       startDate: task.startDate,
       myDay: task.myDay,
@@ -269,6 +353,32 @@ export function TasksPage() {
           ))}
         </Select>
         <Select
+          value={clientFilter}
+          onChange={(event) => setClientFilter(event.target.value)}
+          className="h-9 w-auto min-w-[140px]"
+          aria-label="Filter by client"
+        >
+          <option value="all">All clients</option>
+          <option value="none">No client (shared)</option>
+          {clients.map((client) => (
+            <option key={client.id} value={client.id}>
+              {getClientLabel(client)}
+            </option>
+          ))}
+        </Select>
+        {view === 'list' ? (
+          <Select
+            value={groupBy}
+            onChange={(event) => setGroupBy(event.target.value as GroupMode)}
+            className="h-9 w-auto min-w-[135px]"
+            aria-label="Group tasks"
+          >
+            <option value="none">Group: None</option>
+            <option value="client">Group: Client</option>
+            <option value="project">Group: Project</option>
+          </Select>
+        ) : null}
+        <Select
           value={sort}
           onChange={(event) => setSort(event.target.value as SortMode)}
           className="h-9 w-auto min-w-[135px]"
@@ -337,10 +447,60 @@ export function TasksPage() {
             </Button>
           }
         />
+      ) : view === 'list' && groupBy !== 'none' ? (
+        <div className="space-y-4">
+          {groupedTasks.map((group) => (
+            <section key={group.key} className="space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+                <div className="flex items-center gap-2">
+                  {groupBy === 'client' ? (
+                    <Briefcase className="h-4 w-4 text-brand-blue" />
+                  ) : (
+                    <FolderKanban className="h-4 w-4 text-brand-blue" />
+                  )}
+                  <h2 className="text-section-title text-foreground">{group.label}</h2>
+                  <Badge variant="outline">{group.tasks.length}</Badge>
+                </div>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => openCreateWithDefaults(group.defaults)}
+                >
+                  <Plus className="h-3.5 w-3.5" /> Add task
+                </Button>
+              </div>
+              <TaskListView
+                tasks={group.tasks}
+                projects={projects}
+                clients={clients}
+                selectedIds={selectedIds}
+                onToggleSelect={toggleSelect}
+                onToggleSelectAll={() => {
+                  const groupIds = group.tasks.map((t) => t.id)
+                  const allGroupSelected =
+                    groupIds.length > 0 && groupIds.every((id) => selectedIds.includes(id))
+                  if (allGroupSelected) {
+                    setSelectedIds((prev) => prev.filter((id) => !groupIds.includes(id)))
+                  } else {
+                    setSelectedIds((prev) => Array.from(new Set([...prev, ...groupIds])))
+                  }
+                }}
+                onOpen={openDetail}
+                onToggleComplete={handleToggleComplete}
+                onEdit={openEdit}
+                onDuplicate={handleDuplicate}
+                onArchive={handleArchiveToggle}
+                onDelete={setDeletingTask}
+              />
+            </section>
+          ))}
+        </div>
       ) : view === 'list' ? (
         <TaskListView
           tasks={filteredTasks}
           projects={projects}
+          clients={clients}
           selectedIds={selectedIds}
           onToggleSelect={toggleSelect}
           onToggleSelectAll={toggleSelectAll}
@@ -355,6 +515,7 @@ export function TasksPage() {
         <TaskKanban
           tasks={filteredTasks.filter((task) => task.status !== 'archived')}
           projects={projects}
+          clients={clients}
           onOpen={openDetail}
           onToggleComplete={handleToggleComplete}
           onEdit={openEdit}
@@ -381,6 +542,7 @@ export function TasksPage() {
       <TaskDetailPanel
         task={selectedTask}
         projects={projects}
+        clients={clients}
         open={detailOpen}
         onOpenChange={setDetailOpen}
         onEdit={openEdit}
@@ -398,6 +560,7 @@ export function TasksPage() {
         open={formOpen}
         onOpenChange={setFormOpen}
         projects={projects}
+        clients={clients}
         initialTask={editingTask}
         defaults={formDefaults}
         onSubmit={(draft) => {

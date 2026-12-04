@@ -10,6 +10,8 @@ import { EmptyState } from '@/components/common/EmptyState'
 import { FilterBar } from '@/components/common/FilterBar'
 import { PageHeader } from '@/components/common/PageHeader'
 import { StatusBadge } from '@/components/common/StatusBadge'
+import { TaskDetailPanel } from '@/components/tasks/TaskDetailPanel'
+import { TaskFormDialog } from '@/components/tasks/TaskFormDialog'
 import { Button } from '@/components/ui/button'
 import { Select } from '@/components/ui/select'
 import { useCreateQueryFlag } from '@/hooks/useCreateQueryFlag'
@@ -20,12 +22,23 @@ import {
   todayISO,
 } from '@/lib/workspace-utils'
 import { useWorkspace } from '@/providers/WorkspaceProvider'
-import type { Client, ClientStatus } from '@/types'
+import type { Client, ClientStatus, Task, TaskDraft } from '@/types'
 
 type ViewMode = 'cards' | 'table' | 'pipeline'
 
 export function BusinessClientsPage() {
-  const { clients, projects, addClient, updateClient, deleteClient } = useWorkspace()
+  const {
+    clients,
+    projects,
+    tasks,
+    addClient,
+    updateClient,
+    deleteClient,
+    addTask,
+    updateTask,
+    deleteTask,
+    toggleTaskComplete,
+  } = useWorkspace()
   const [view, setView] = useState<ViewMode>('cards')
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState<ClientStatus | 'all'>('all')
@@ -35,9 +48,20 @@ export function BusinessClientsPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [detailOpen, setDetailOpen] = useState(false)
 
+  const [taskFormOpen, setTaskFormOpen] = useState(false)
+  const [taskDefaults, setTaskDefaults] = useState<Partial<TaskDraft> | undefined>(undefined)
+  const [editingTask, setEditingTask] = useState<Task | null>(null)
+  const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null)
+  const [taskDetailOpen, setTaskDetailOpen] = useState(false)
+  const [deletingTask, setDeletingTask] = useState<Task | null>(null)
+
   const selectedClient = useMemo(
     () => clients.find((c) => c.id === selectedId) ?? null,
     [clients, selectedId],
+  )
+  const selectedTask = useMemo(
+    () => tasks.find((t) => t.id === selectedTaskId) ?? null,
+    [tasks, selectedTaskId],
   )
 
   const openCreate = useCallback(() => {
@@ -166,18 +190,27 @@ export function BusinessClientsPage() {
         />
       ) : view === 'cards' ? (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {filtered.map((client) => (
-            <ClientCard
-              key={client.id}
-              client={client}
-              onOpen={openProfile}
-              onEdit={(item) => {
-                setEditing(item)
-                setFormOpen(true)
-              }}
-              onDelete={setDeleting}
-            />
-          ))}
+          {filtered.map((client) => {
+            const openTaskCount = tasks.filter(
+              (task) =>
+                task.clientId === client.id &&
+                task.status !== 'completed' &&
+                task.status !== 'archived',
+            ).length
+            return (
+              <ClientCard
+                key={client.id}
+                client={client}
+                openTaskCount={openTaskCount}
+                onOpen={openProfile}
+                onEdit={(item) => {
+                  setEditing(item)
+                  setFormOpen(true)
+                }}
+                onDelete={setDeleting}
+              />
+            )
+          })}
         </div>
       ) : view === 'table' ? (
         <div className="overflow-x-auto rounded-lg border border-border bg-card shadow-card">
@@ -239,6 +272,7 @@ export function BusinessClientsPage() {
       <ClientDetailSheet
         client={selectedClient}
         projects={projects}
+        tasks={tasks}
         open={detailOpen}
         onOpenChange={setDetailOpen}
         onUpdateClient={updateClient}
@@ -248,6 +282,80 @@ export function BusinessClientsPage() {
           setFormOpen(true)
         }}
         onDelete={setDeleting}
+        onAddTask={(client) => {
+          setEditingTask(null)
+          setTaskDefaults({
+            clientId: client.id,
+            projectId: client.projectIds[0] ?? null,
+            category: 'Business',
+          })
+          setTaskFormOpen(true)
+        }}
+        onToggleTaskComplete={(taskId) => {
+          toggleTaskComplete(taskId)
+          toast.success('Task updated')
+        }}
+        onOpenTask={(task) => {
+          setSelectedTaskId(task.id)
+          setTaskDetailOpen(true)
+        }}
+      />
+
+      <TaskDetailPanel
+        task={selectedTask}
+        projects={projects}
+        clients={clients}
+        open={taskDetailOpen}
+        onOpenChange={setTaskDetailOpen}
+        onEdit={(task) => {
+          setEditingTask(task)
+          setTaskDefaults(undefined)
+          setTaskDetailOpen(false)
+          setTaskFormOpen(true)
+        }}
+        onToggleComplete={(taskId) => {
+          toggleTaskComplete(taskId)
+          toast.success('Task updated')
+        }}
+        onDelete={setDeletingTask}
+        onUpdateTask={(taskId, patch) => {
+          updateTask(taskId, patch)
+          toast.message('Task updated')
+        }}
+      />
+
+      <TaskFormDialog
+        open={taskFormOpen}
+        onOpenChange={setTaskFormOpen}
+        projects={projects}
+        clients={clients}
+        initialTask={editingTask}
+        defaults={taskDefaults}
+        onSubmit={(draft) => {
+          if (editingTask) {
+            updateTask(editingTask.id, draft)
+            toast.success('Task saved')
+          } else {
+            addTask(draft)
+            toast.success('Task created')
+          }
+        }}
+      />
+
+      <ConfirmationDialog
+        open={Boolean(deletingTask)}
+        onOpenChange={(open) => !open && setDeletingTask(null)}
+        title="Delete task?"
+        description="This removes the task from your workspace."
+        confirmLabel="Delete"
+        destructive
+        onConfirm={() => {
+          if (!deletingTask) return
+          deleteTask(deletingTask.id)
+          setTaskDetailOpen(false)
+          setDeletingTask(null)
+          toast.success('Task deleted')
+        }}
       />
 
       <ClientFormDialog

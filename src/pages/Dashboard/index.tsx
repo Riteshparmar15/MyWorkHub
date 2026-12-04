@@ -363,6 +363,7 @@ export function DashboardPage() {
       <TaskDetailPanel
         task={selectedTask}
         projects={projects}
+        clients={clients}
         open={detailOpen}
         onOpenChange={setDetailOpen}
         onEdit={(task) => {
@@ -378,6 +379,7 @@ export function DashboardPage() {
         open={formOpen}
         onOpenChange={setFormOpen}
         projects={projects}
+        clients={clients}
         initialTask={editingTask}
         defaults={{ myDay: true, dueDate: today }}
         onSubmit={(draft) => {

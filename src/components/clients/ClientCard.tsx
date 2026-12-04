@@ -15,6 +15,7 @@ import type { Client } from '@/types'
 
 type ClientCardProps = {
   client: Client
+  openTaskCount?: number
   onEdit: (client: Client) => void
   onDelete: (client: Client) => void
   onOpen: (client: Client) => void
@@ -26,7 +27,13 @@ export function getLastContactDate(client: Client): string | null {
   return sorted[0]?.date ?? null
 }
 
-export function ClientCard({ client, onEdit, onDelete, onOpen }: ClientCardProps) {
+export function ClientCard({
+  client,
+  openTaskCount = 0,
+  onEdit,
+  onDelete,
+  onOpen,
+}: ClientCardProps) {
   const lastContact = getLastContactDate(client)
   const today = todayISO()
   const followUpDue =
@@ -85,6 +92,9 @@ export function ClientCard({ client, onEdit, onDelete, onOpen }: ClientCardProps
             }
           />
           <StatusBadge label={client.leadSource} tone="info" />
+          {openTaskCount > 0 ? (
+            <StatusBadge label={`${openTaskCount} tasks`} tone="default" />
+          ) : null}
         </div>
 
         <div className="mt-3.5 space-y-1.5 text-meta">

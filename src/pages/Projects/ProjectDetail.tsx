@@ -33,6 +33,8 @@ import {
   PROJECT_STATUSES,
   formatDisplayDate,
   formatShortDate,
+  getClientLabel,
+  getClientName,
   getTaskProgress,
   priorityRank,
   statusLabel,
@@ -76,6 +78,7 @@ export function ProjectDetailPage() {
   const [detailOpen, setDetailOpen] = useState(false)
   const [deletingTask, setDeletingTask] = useState<Task | null>(null)
   const [linkTaskId, setLinkTaskId] = useState('')
+  const [clientFilter, setClientFilter] = useState<'all' | 'shared' | string>('all')
 
   const project = projects.find((item) => item.id === projectId)
 
@@ -98,6 +101,36 @@ export function ProjectDetailPage() {
   const linkedClients = useMemo(
     () => clients.filter((client) => projectId && client.projectIds.includes(projectId)),
     [clients, projectId],
+  )
+
+  const projectClients = useMemo(() => {
+    const map = new Map<string, (typeof clients)[number]>()
+    for (const client of linkedClients) map.set(client.id, client)
+    for (const task of relatedTasks) {
+      if (!task.clientId || map.has(task.clientId)) continue
+      const found = clients.find((c) => c.id === task.clientId)
+      if (found) map.set(found.id, found)
+    }
+    return Array.from(map.values())
+  }, [clients, linkedClients, relatedTasks])
+
+  const selectedClientId =
+    clientFilter !== 'all' && clientFilter !== 'shared' ? clientFilter : null
+
+  const activeClientObj = useMemo(
+    () => (selectedClientId ? projectClients.find((c) => c.id === selectedClientId) ?? null : null),
+    [projectClients, selectedClientId],
+  )
+
+  const filteredProjectTasks = useMemo(() => {
+    if (clientFilter === 'all') return relatedTasks
+    if (clientFilter === 'shared') return relatedTasks.filter((task) => !task.clientId)
+    return relatedTasks.filter((task) => task.clientId === clientFilter)
+  }, [clientFilter, relatedTasks])
+
+  const sharedTaskCount = useMemo(
+    () => relatedTasks.filter((task) => !task.clientId).length,
+    [relatedTasks],
   )
 
   const linkedJournal = useMemo(
@@ -359,9 +392,17 @@ export function ProjectDetailPage() {
                           setSelectedTaskId(task.id)
                           setDetailOpen(true)
                         }}
-                        className="min-w-0 flex-1 truncate text-left text-[13px] font-medium text-foreground hover:text-brand-blue"
+                        className="min-w-0 flex-1 text-left"
                       >
-                        {task.title}
+                        <p className="truncate text-[13px] font-medium text-foreground hover:text-brand-blue">
+                          {task.title}
+                        </p>
+                        {task.clientId ? (
+                          <p className="mt-0.5 inline-flex items-center gap-1 text-[11px] text-brand-blue">
+                            <Briefcase className="h-3 w-3" />
+                            {getClientName(clients, task.clientId)}
+                          </p>
+                        ) : null}
                       </button>
                       <PriorityBadge priority={task.priority} />
                     </li>
@@ -374,21 +415,36 @@ export function ProjectDetailPage() {
               <h2 className="text-section-title text-foreground">Linked client &amp; recent activity</h2>
               <div className="mt-3 space-y-4">
                 <div>
-                  <p className="text-label">Linked client</p>
-                  {linkedClients.length === 0 ? (
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-label">Linked clients</p>
+                    <Link to="/business" className="text-[11px] text-brand-blue hover:underline">
+                      Manage clients
+                    </Link>
+                  </div>
+                  {projectClients.length === 0 ? (
                     <p className="mt-1.5 text-meta">No client linked to this project.</p>
                   ) : (
                     <div className="mt-2 flex flex-wrap gap-2">
-                      {linkedClients.map((client) => (
-                        <Link
-                          key={client.id}
-                          to="/business"
-                          className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface-secondary px-3 py-1.5 text-[13px] font-medium text-foreground transition-ui hover:bg-hover"
-                        >
-                          <Briefcase className="h-3.5 w-3.5 text-brand-blue" />
-                          {client.businessName || client.name}
-                        </Link>
-                      ))}
+                      {projectClients.map((client) => {
+                        const count = relatedTasks.filter((t) => t.clientId === client.id).length
+                        return (
+                          <button
+                            key={client.id}
+                            type="button"
+                            onClick={() => {
+                              setClientFilter(client.id)
+                              setActiveTab('tasks')
+                            }}
+                            className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface-secondary px-3 py-1.5 text-[13px] font-medium text-foreground transition-ui hover:border-brand-blue/40 hover:bg-hover"
+                          >
+                            <Briefcase className="h-3.5 w-3.5 text-brand-blue" />
+                            <span>{getClientLabel(client)}</span>
+                            <Badge variant="outline" className="ml-0.5 text-[10px]">
+                              {count}
+                            </Badge>
+                          </button>
+                        )
+                      })}
                     </div>
                   )}
                 </div>
@@ -413,6 +469,65 @@ export function ProjectDetailPage() {
       {/* Tasks Tab */}
       {activeTab === 'tasks' ? (
         <section className="space-y-4">
+          {projectClients.length > 0 ? (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-card p-3 shadow-card">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={clientFilter === 'all' ? 'soft' : 'ghost'}
+                  onClick={() => setClientFilter('all')}
+                >
+                  All
+                  <Badge variant="outline" className="ml-1">
+                    {relatedTasks.length}
+                  </Badge>
+                </Button>
+                {projectClients.map((client) => {
+                  const count = relatedTasks.filter((t) => t.clientId === client.id).length
+                  return (
+                    <Button
+                      key={client.id}
+                      type="button"
+                      size="sm"
+                      variant={clientFilter === client.id ? 'soft' : 'ghost'}
+                      onClick={() => setClientFilter(client.id)}
+                    >
+                      <Briefcase className="h-3.5 w-3.5 text-brand-blue" />
+                      {getClientLabel(client)}
+                      <Badge variant="outline" className="ml-1">
+                        {count}
+                      </Badge>
+                    </Button>
+                  )
+                })}
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={clientFilter === 'shared' ? 'soft' : 'ghost'}
+                  onClick={() => setClientFilter('shared')}
+                >
+                  Shared / No client
+                  <Badge variant="outline" className="ml-1">
+                    {sharedTaskCount}
+                  </Badge>
+                </Button>
+              </div>
+              <Button
+                type="button"
+                size="sm"
+                variant="mint"
+                onClick={() => {
+                  setEditingTask(null)
+                  setTaskFormOpen(true)
+                }}
+              >
+                <Plus className="h-3.5 w-3.5" />
+                {activeClientObj ? `Add task for ${getClientLabel(activeClientObj)}` : 'Add task'}
+              </Button>
+            </div>
+          ) : null}
+
           <div className="flex flex-col gap-2 rounded-lg border border-border bg-card p-4 shadow-card sm:flex-row sm:items-center">
             <Select
               value={linkTaskId}
@@ -433,7 +548,10 @@ export function ProjectDetailPage() {
               disabled={!linkTaskId}
               onClick={() => {
                 if (!linkTaskId) return
-                updateTask(linkTaskId, { projectId: project.id })
+                updateTask(linkTaskId, {
+                  projectId: project.id,
+                  ...(selectedClientId ? { clientId: selectedClientId } : {}),
+                })
                 setLinkTaskId('')
                 toast.success('Task linked to project')
               }}
@@ -442,11 +560,21 @@ export function ProjectDetailPage() {
             </Button>
           </div>
 
-          {relatedTasks.length === 0 ? (
+          {filteredProjectTasks.length === 0 ? (
             <EmptyState
               icon={Plus}
-              title="No linked tasks yet"
-              description="Add a new task or link an existing task above to calculate project progress."
+              title={
+                activeClientObj
+                  ? `No tasks yet for ${getClientLabel(activeClientObj)}`
+                  : clientFilter === 'shared'
+                    ? 'No shared tasks yet'
+                    : 'No linked tasks yet'
+              }
+              description={
+                activeClientObj
+                  ? `Add a dedicated task for ${getClientLabel(activeClientObj)} inside ${project.name}.`
+                  : 'Add a new task or link an existing task above to calculate project progress.'
+              }
               action={
                 <Button
                   onClick={() => {
@@ -454,13 +582,14 @@ export function ProjectDetailPage() {
                     setTaskFormOpen(true)
                   }}
                 >
-                  <Plus className="h-4 w-4" /> Add task
+                  <Plus className="h-4 w-4" />
+                  {activeClientObj ? `Add task for ${getClientLabel(activeClientObj)}` : 'Add task'}
                 </Button>
               }
             />
           ) : (
             <ul className="divide-y divide-border rounded-lg border border-border bg-card shadow-card">
-              {relatedTasks.map((task) => {
+              {filteredProjectTasks.map((task) => {
                 const completed = task.status === 'completed'
                 return (
                   <li key={task.id} className="flex items-center gap-3 px-4 py-3">
@@ -495,9 +624,17 @@ export function ProjectDetailPage() {
                       >
                         {task.title}
                       </p>
-                      <p className="text-meta">
-                        {statusLabel(task.status)} · Due {formatShortDate(task.dueDate)}
-                      </p>
+                      <div className="mt-0.5 flex flex-wrap items-center gap-2 text-meta">
+                        <span>
+                          {statusLabel(task.status)} · Due {formatShortDate(task.dueDate)}
+                        </span>
+                        {task.clientId ? (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-soft px-2 py-0.5 text-[11px] font-medium text-brand-blue">
+                            <Briefcase className="h-3 w-3" />
+                            {getClientName(clients, task.clientId)}
+                          </span>
+                        ) : null}
+                      </div>
                     </button>
                     <PriorityBadge priority={task.priority} />
                   </li>
@@ -657,6 +794,7 @@ export function ProjectDetailPage() {
       <TaskDetailPanel
         task={selectedTask}
         projects={projects}
+        clients={clients}
         open={detailOpen}
         onOpenChange={setDetailOpen}
         onEdit={(task) => {
@@ -679,8 +817,13 @@ export function ProjectDetailPage() {
         open={taskFormOpen}
         onOpenChange={setTaskFormOpen}
         projects={projects}
+        clients={clients}
         initialTask={editingTask}
-        defaults={{ projectId: project.id, category: project.category }}
+        defaults={{
+          projectId: project.id,
+          clientId: selectedClientId ?? undefined,
+          category: project.category,
+        }}
         onSubmit={(draft) => {
           if (editingTask) {
             updateTask(editingTask.id, draft)

@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useEffect } from 'react'
+import { useEffect, useMemo } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import {
@@ -15,8 +15,14 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
-import { PRIORITIES, TASK_CATEGORIES, TASK_STATUSES, todayISO } from '@/lib/workspace-utils'
-import type { Project, Task, TaskDraft } from '@/types'
+import {
+  PRIORITIES,
+  TASK_CATEGORIES,
+  TASK_STATUSES,
+  getClientLabel,
+  todayISO,
+} from '@/lib/workspace-utils'
+import type { Client, Project, Task, TaskDraft } from '@/types'
 
 const taskSchema = z.object({
   title: z.string().min(2, 'Title is required'),
@@ -25,6 +31,7 @@ const taskSchema = z.object({
   status: z.enum(['todo', 'in_progress', 'completed', 'archived']),
   category: z.enum(['Office', 'Freelance', 'Personal', 'Learning', 'Business']),
   projectId: z.string(),
+  clientId: z.string(),
   dueDate: z.string(),
   startDate: z.string(),
   myDay: z.boolean(),
@@ -36,6 +43,7 @@ type TaskFormDialogProps = {
   open: boolean
   onOpenChange: (open: boolean) => void
   projects: Project[]
+  clients?: Client[]
   initialTask?: Task | null
   defaults?: Partial<TaskDraft>
   onSubmit: (draft: TaskDraft) => void
@@ -45,6 +53,7 @@ export function TaskFormDialog({
   open,
   onOpenChange,
   projects,
+  clients = [],
   initialTask,
   defaults,
   onSubmit,
@@ -58,6 +67,7 @@ export function TaskFormDialog({
       status: 'todo',
       category: 'Personal',
       projectId: '',
+      clientId: '',
       dueDate: todayISO(),
       startDate: '',
       myDay: false,
@@ -73,11 +83,26 @@ export function TaskFormDialog({
       status: initialTask?.status ?? defaults?.status ?? 'todo',
       category: initialTask?.category ?? defaults?.category ?? 'Personal',
       projectId: initialTask?.projectId ?? defaults?.projectId ?? '',
+      clientId: initialTask?.clientId ?? defaults?.clientId ?? '',
       dueDate: initialTask?.dueDate ?? defaults?.dueDate ?? todayISO(),
       startDate: initialTask?.startDate ?? defaults?.startDate ?? '',
       myDay: initialTask?.myDay ?? defaults?.myDay ?? false,
     })
   }, [open, initialTask, defaults, form])
+
+  const selectedProjectId = form.watch('projectId')
+
+  const { linkedClients, otherClients } = useMemo(() => {
+    if (!selectedProjectId) {
+      return { linkedClients: [] as Client[], otherClients: clients }
+    }
+    return {
+      linkedClients: clients.filter((client) => client.projectIds.includes(selectedProjectId)),
+      otherClients: clients.filter((client) => !client.projectIds.includes(selectedProjectId)),
+    }
+  }, [clients, selectedProjectId])
+
+  const clientField = form.register('clientId')
 
   const handleSubmit = form.handleSubmit((values) => {
     onSubmit({
@@ -87,6 +112,7 @@ export function TaskFormDialog({
       status: values.status,
       category: values.category,
       projectId: values.projectId || null,
+      clientId: values.clientId || null,
       dueDate: values.dueDate || null,
       startDate: values.startDate || null,
       myDay: values.myDay,
@@ -122,7 +148,7 @@ export function TaskFormDialog({
             />
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-3">
             <div className="space-y-2">
               <Label htmlFor="task-priority">Priority</Label>
               <Select id="task-priority" {...form.register('priority')}>
@@ -143,9 +169,6 @@ export function TaskFormDialog({
                 ))}
               </Select>
             </div>
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="task-category">Category</Label>
               <Select id="task-category" {...form.register('category')}>
@@ -156,6 +179,9 @@ export function TaskFormDialog({
                 ))}
               </Select>
             </div>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="task-project">Project</Label>
               <Select id="task-project" {...form.register('projectId')}>
@@ -165,6 +191,51 @@ export function TaskFormDialog({
                     {project.name}
                   </option>
                 ))}
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="task-client">Client</Label>
+              <Select
+                id="task-client"
+                {...clientField}
+                onChange={(event) => {
+                  void clientField.onChange(event)
+                  const nextClientId = event.target.value
+                  if (!initialTask && nextClientId && !form.getValues('projectId')) {
+                    const chosen = clients.find((item) => item.id === nextClientId)
+                    if (chosen && chosen.projectIds.length === 1) {
+                      form.setValue('projectId', chosen.projectIds[0])
+                    }
+                  }
+                }}
+              >
+                <option value="">No client (shared)</option>
+                {linkedClients.length > 0 ? (
+                  <>
+                    <optgroup label="Linked to this project">
+                      {linkedClients.map((client) => (
+                        <option key={client.id} value={client.id}>
+                          {getClientLabel(client)}
+                        </option>
+                      ))}
+                    </optgroup>
+                    {otherClients.length > 0 ? (
+                      <optgroup label="Other clients">
+                        {otherClients.map((client) => (
+                          <option key={client.id} value={client.id}>
+                            {getClientLabel(client)}
+                          </option>
+                        ))}
+                      </optgroup>
+                    ) : null}
+                  </>
+                ) : (
+                  otherClients.map((client) => (
+                    <option key={client.id} value={client.id}>
+                      {getClientLabel(client)}
+                    </option>
+                  ))
+                )}
               </Select>
             </div>
           </div>

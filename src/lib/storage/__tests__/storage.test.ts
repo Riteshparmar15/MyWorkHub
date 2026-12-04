@@ -197,4 +197,51 @@ describe('Phase 2: Storage Foundation (myworkhub_local)', () => {
     expect(safeResult.corruptedCount).toBe(1)
     expect(safeResult.corruptedIds).toEqual(['corrupted_1'])
   })
+
+  it('persists and separates project-scoped and client-scoped tasks', async () => {
+    type ScopedTask = SampleTask & {
+      projectId: string | null
+      clientId?: string | null
+    }
+
+    await repo.create<ScopedTask>('ws_clients', 'task', {
+      id: 't_shared',
+      title: 'Shared Kickoff',
+      priority: 1,
+      projectId: 'proj_1',
+      clientId: null,
+    })
+    await repo.create<ScopedTask>('ws_clients', 'task', {
+      id: 't_c1',
+      title: 'Client A Deliverable',
+      priority: 1,
+      projectId: 'proj_1',
+      clientId: 'client_a',
+    })
+    await repo.create<ScopedTask>('ws_clients', 'task', {
+      id: 't_c2',
+      title: 'Client B Deliverable',
+      priority: 2,
+      projectId: 'proj_1',
+      clientId: 'client_b',
+    })
+
+    const clientATasks = await repo.listByType<ScopedTask>('ws_clients', 'task', {
+      filter: (t) => t.projectId === 'proj_1' && t.clientId === 'client_a',
+    })
+    expect(clientATasks.map((t) => t.id)).toEqual(['t_c1'])
+
+    const clientBTasks = await repo.listByType<ScopedTask>('ws_clients', 'task', {
+      filter: (t) => t.projectId === 'proj_1' && t.clientId === 'client_b',
+    })
+    expect(clientBTasks.map((t) => t.id)).toEqual(['t_c2'])
+
+    await repo.update<ScopedTask>('ws_clients', 'task', 't_c1', (prev) => ({
+      ...prev,
+      clientId: null,
+    }))
+    const clearedTask = await repo.getById<ScopedTask>('ws_clients', 'task', 't_c1')
+    expect(clearedTask?.projectId).toBe('proj_1')
+    expect(clearedTask?.clientId).toBeNull()
+  })
 })
