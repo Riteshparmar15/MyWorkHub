@@ -11,6 +11,7 @@ import {
 } from 'lucide-react'
 import { useState } from 'react'
 import { AnimatedAuthBackdrop } from '@/components/auth/AnimatedAuthBackdrop'
+import { useRandomDrift } from '@/components/auth/useRandomDrift'
 import { WorkspacePreview } from '@/components/auth/WorkspacePreview'
 import { Logo } from '@/components/common/Logo'
 import { ThemeToggle } from '@/components/common/ThemeToggle'
@@ -25,6 +26,7 @@ export function AuthScreen() {
   const [error, setError] = useState<string | null>(null)
   const [googleLoading, setGoogleLoading] = useState(false)
   const [guestLoading, setGuestLoading] = useState(false)
+  const [isActionActive, setIsActionActive] = useState(false)
 
   const handleGoogleSignIn = async () => {
     setError(null)
@@ -51,9 +53,16 @@ export function AuthScreen() {
   }
 
   const busy = googleLoading || guestLoading
+  const loginCardDrift = useRandomDrift({
+    maxX: 17,
+    maxY: 18,
+    maxRotate: 1.6,
+    speed: 16,
+    paused: busy || isActionActive,
+  })
 
   return (
-    <div className="relative flex min-h-screen flex-col overflow-hidden bg-background text-foreground">
+    <div className="relative flex min-h-screen flex-col overflow-x-hidden bg-background text-foreground">
       {/* Unique Kinetic Theme Background */}
       <AnimatedAuthBackdrop />
 
@@ -69,7 +78,7 @@ export function AuthScreen() {
 
       {/* Main Split Bento Preview + Flagship Login Card */}
       <main className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 items-center px-4 py-6 sm:px-8 lg:py-10">
-        <div className="grid w-full items-stretch gap-6 lg:grid-cols-[1.15fr_0.85fr] lg:gap-8">
+        <div className="grid w-full items-stretch gap-6 lg:grid-cols-[1.15fr_0.85fr] lg:gap-10">
           {/* Left: Flagship Bento Workspace Preview */}
           <WorkspacePreview />
 
@@ -81,7 +90,10 @@ export function AuthScreen() {
             transition={{ duration: shouldReduceMotion ? 0 : 0.25, ease: [0.16, 1, 0.3, 1] }}
             className="order-1 flex items-center lg:order-2"
           >
-            <div className="mx-auto flex w-full max-w-[440px] flex-col justify-between space-y-6 rounded-[26px] border-2 border-[#CBD5E1] bg-card/90 p-6 shadow-[0_24px_56px_-16px_rgba(15,23,42,0.16)] backdrop-blur-2xl sm:p-8 dark:border-[#434D60] dark:bg-card/85 dark:shadow-[0_24px_60px_-16px_rgba(0,0,0,0.6)]">
+            <motion.div
+              style={loginCardDrift.driftStyle}
+              className="mx-auto flex w-full max-w-[440px] flex-col justify-between space-y-6 rounded-[26px] border-2 border-[#CBD5E1] bg-card/90 p-6 shadow-[0_24px_56px_-16px_rgba(15,23,42,0.16)] backdrop-blur-2xl sm:p-8 dark:border-[#434D60] dark:bg-card/85 dark:shadow-[0_24px_60px_-16px_rgba(0,0,0,0.6)]"
+            >
               {/* Brand Intro */}
               <div className="space-y-2.5">
                 <div className="inline-flex items-center gap-2 rounded-full border border-[#CBD5E1] bg-surface-secondary px-2.5 py-1 text-[11px] font-medium text-text-secondary dark:border-[#3D4657]">
@@ -108,7 +120,17 @@ export function AuthScreen() {
               ) : null}
 
               {/* Primary & Secondary Auth Options */}
-              <div className="space-y-3.5">
+              <div
+                className="space-y-3.5"
+                onMouseEnter={() => setIsActionActive(true)}
+                onMouseLeave={() => setIsActionActive(false)}
+                onFocusCapture={() => setIsActionActive(true)}
+                onBlurCapture={(e) => {
+                  if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                    setIsActionActive(false)
+                  }
+                }}
+              >
                 {/* 1. Primary Option: High-Craft Google CTA */}
                 <motion.button
                   type="button"
@@ -232,7 +254,7 @@ export function AuthScreen() {
                   </span>
                 </div>
               </div>
-            </div>
+            </motion.div>
           </motion.section>
         </div>
       </main>

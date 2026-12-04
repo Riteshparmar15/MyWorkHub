@@ -1,12 +1,27 @@
 import { motion, useReducedMotion } from 'framer-motion'
 import { CalendarClock, Check, Clock, FolderKanban, Lock } from 'lucide-react'
+import { useRandomDrift } from '@/components/auth/useRandomDrift'
 
 export function WorkspacePreview() {
   const shouldReduceMotion = useReducedMotion()
+  const previewCardDrift = useRandomDrift({
+    maxX: 17,
+    maxY: 18,
+    maxRotate: 1.6,
+    speed: 15.5,
+  })
+  const tasksTileDrift = useRandomDrift({ maxX: 4, maxY: 4.5, maxRotate: 0.9, speed: 6 })
+  const timerTileDrift = useRandomDrift({ maxX: 4, maxY: 4.5, maxRotate: 0.9, speed: 6.4 })
+  const scheduleTileDrift = useRandomDrift({ maxX: 4, maxY: 4.5, maxRotate: 0.9, speed: 5.7 })
+  const projectTileDrift = useRandomDrift({ maxX: 4, maxY: 4.5, maxRotate: 0.9, speed: 6.2 })
 
   return (
-    <section
+    <motion.section
       aria-label="MyWorkHub workspace preview"
+      initial={shouldReduceMotion ? false : { opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: shouldReduceMotion ? 0 : 0.25, ease: [0.16, 1, 0.3, 1] }}
+      style={previewCardDrift.driftStyle}
       className="order-2 relative flex flex-col justify-between overflow-hidden rounded-[26px] border-2 border-[#252B3D] bg-[#131724] p-6 text-white shadow-[0_24px_60px_-15px_rgba(15,23,42,0.4)] sm:p-8 lg:order-1"
     >
       {/* Internal Subtle Indigo & Teal Spotlight Glow */}
@@ -87,7 +102,8 @@ export function WorkspacePreview() {
       >
         {/* Tile 1: Priority Tasks */}
         <motion.div
-          whileHover={shouldReduceMotion ? undefined : { y: -2 }}
+          style={tasksTileDrift.driftStyle}
+          whileHover={shouldReduceMotion ? undefined : { scale: 1.015 }}
           transition={{ duration: 0.16 }}
           className="flex flex-col justify-between rounded-2xl border border-white/15 bg-white/[0.06] p-4 backdrop-blur-md transition-colors hover:border-white/25 hover:bg-white/[0.08] sm:col-span-7"
         >
@@ -129,7 +145,8 @@ export function WorkspacePreview() {
 
         {/* Tile 2: Deep Work Timer */}
         <motion.div
-          whileHover={shouldReduceMotion ? undefined : { y: -2 }}
+          style={timerTileDrift.driftStyle}
+          whileHover={shouldReduceMotion ? undefined : { scale: 1.015 }}
           transition={{ duration: 0.16 }}
           className="flex flex-col justify-between rounded-2xl border border-white/15 bg-white/[0.06] p-4 backdrop-blur-md transition-colors hover:border-white/25 hover:bg-white/[0.08] sm:col-span-5"
         >
@@ -171,7 +188,8 @@ export function WorkspacePreview() {
 
         {/* Tile 3: Schedule */}
         <motion.div
-          whileHover={shouldReduceMotion ? undefined : { y: -2 }}
+          style={scheduleTileDrift.driftStyle}
+          whileHover={shouldReduceMotion ? undefined : { scale: 1.015 }}
           transition={{ duration: 0.16 }}
           className="rounded-2xl border border-white/15 bg-white/[0.06] p-4 backdrop-blur-md transition-colors hover:border-white/25 hover:bg-white/[0.08] sm:col-span-6"
         >
@@ -193,7 +211,8 @@ export function WorkspacePreview() {
 
         {/* Tile 4: Active Project */}
         <motion.div
-          whileHover={shouldReduceMotion ? undefined : { y: -2 }}
+          style={projectTileDrift.driftStyle}
+          whileHover={shouldReduceMotion ? undefined : { scale: 1.015 }}
           transition={{ duration: 0.16 }}
           className="flex flex-col justify-between rounded-2xl border border-white/15 bg-white/[0.06] p-4 backdrop-blur-md transition-colors hover:border-white/25 hover:bg-white/[0.08] sm:col-span-6"
         >
@@ -216,6 +235,6 @@ export function WorkspacePreview() {
           </p>
         </motion.div>
       </motion.div>
-    </section>
+    </motion.section>
   )
 }
