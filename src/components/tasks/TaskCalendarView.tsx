@@ -41,8 +41,8 @@ export function TaskCalendarView({
   }, [tasks])
 
   return (
-    <div className="rounded-lg border border-border bg-card p-4 shadow-card">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+    <div className="rounded-lg border border-border bg-card p-3 shadow-card sm:p-4">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
         <div className="flex items-center gap-2">
           <Button
             type="button"
@@ -76,15 +76,17 @@ export function TaskCalendarView({
         </Button>
       </div>
 
-      <div className="mb-1.5 grid grid-cols-7 gap-1">
-        {WEEKDAYS.map((day) => (
-          <div key={day} className="py-1 text-center text-label">
-            {day}
+      <div className="overflow-x-auto pb-1">
+        <div className="min-w-[540px]">
+          <div className="mb-1.5 grid grid-cols-7 gap-1">
+            {WEEKDAYS.map((day) => (
+              <div key={day} className="py-1 text-center text-label">
+                {day}
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
 
-      <div className="grid grid-cols-7 gap-1">
+          <div className="grid grid-cols-7 gap-1">
         {cells.map((day) => {
           const key = toDateKey(day)
           const dayTasks = tasksByDate.get(key) ?? []
@@ -115,7 +117,7 @@ export function TaskCalendarView({
                   type="button"
                   onClick={() => onCreateOnDate(key)}
                   aria-label={`Add task on ${key}`}
-                  className="rounded p-0.5 text-muted-foreground opacity-0 transition-ui hover:bg-hover hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100"
+                  className="rounded p-0.5 text-muted-foreground opacity-100 transition-ui hover:bg-hover hover:text-foreground focus-visible:opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
                 >
                   <Plus className="h-3 w-3" />
                 </button>
@@ -143,6 +145,8 @@ export function TaskCalendarView({
             </div>
           )
         })}
+          </div>
+        </div>
       </div>
     </div>
   )

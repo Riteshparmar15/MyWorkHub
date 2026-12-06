@@ -72,7 +72,7 @@ export function AppHeader() {
   return (
     <>
       <header className="sticky top-0 z-30 border-b border-border bg-background/95 backdrop-blur-[6px]">
-        <div className="flex h-14 items-center gap-3 px-4 sm:px-5 lg:px-6">
+        <div className="flex h-14 items-center gap-2 px-3 sm:gap-3 sm:px-6 lg:px-7">
           <Button
             variant="ghost"
             size="icon-sm"
@@ -135,18 +135,7 @@ export function AppHeader() {
               >
                 <RefreshCw className="h-4 w-4" />
               </Button>
-            ) : (
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                className="text-muted-foreground hover:text-foreground"
-                onClick={lockWorkspace}
-                aria-label="Lock workspace"
-                title="Lock workspace"
-              >
-                <Lock className="h-4 w-4" />
-              </Button>
-            )}
+            ) : null}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button

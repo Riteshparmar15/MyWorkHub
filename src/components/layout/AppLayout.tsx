@@ -109,7 +109,7 @@ export function AppLayout() {
             <AppHeader />
             <main
               id="main-content"
-              className="mx-auto w-full max-w-[1440px] px-4 py-4 pb-20 sm:px-5 sm:py-5 lg:p-6 lg:pb-6"
+              className="mx-auto w-full max-w-[1440px] px-3.5 py-4 pb-[calc(5.25rem+env(safe-area-inset-bottom))] sm:px-6 sm:py-5 sm:pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:px-7 lg:py-6 lg:pb-8"
             >
               {isGuest ? (
                 <div

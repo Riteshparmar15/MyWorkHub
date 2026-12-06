@@ -200,7 +200,7 @@ export function WorkJournalPage() {
         badge={`${filtered.length} entries · ${Math.floor(totalMinutes / 60)}h ${totalMinutes % 60}m`}
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <div className="flex rounded-md border border-border bg-card p-0.5">
+            <div className="flex max-w-full overflow-x-auto rounded-md border border-border bg-card p-0.5">
               {(
                 [
                   ['timeline', 'Timeline'],
@@ -229,20 +229,20 @@ export function WorkJournalPage() {
       {tab === 'timeline' ? (
         <>
           <FilterBar search={search} onSearchChange={setSearch} placeholder="Search journal...">
-            <div className="flex items-center gap-1.5">
-              <Calendar className="h-3.5 w-3.5 text-muted-foreground" />
+            <div className="col-span-2 flex items-center gap-1.5 sm:col-span-1">
+              <Calendar className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
               <Input
                 type="date"
                 value={dateFilter}
                 onChange={(event) => setDateFilter(event.target.value)}
                 aria-label="Filter by date"
-                className="h-9 w-[142px] text-xs"
+                className="h-9 w-full text-xs sm:w-[142px]"
               />
             </div>
             <Select
               value={projectFilter}
               onChange={(event) => setProjectFilter(event.target.value)}
-              className="h-9 w-auto min-w-[140px]"
+              className="h-9 w-full sm:w-auto sm:min-w-[140px]"
               aria-label="Filter by project"
             >
               <option value="all">All projects</option>
@@ -256,7 +256,7 @@ export function WorkJournalPage() {
             <Select
               value={categoryFilter}
               onChange={(event) => setCategoryFilter(event.target.value)}
-              className="h-9 w-auto min-w-[130px]"
+              className="h-9 w-full sm:w-auto sm:min-w-[130px]"
               aria-label="Filter by category"
             >
               <option value="all">All categories</option>

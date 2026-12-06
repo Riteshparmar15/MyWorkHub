@@ -412,7 +412,7 @@ export function MyDayPage() {
                       </Button>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2 pl-7">
+                    <div className="flex flex-wrap items-center gap-2 pl-0 sm:pl-7">
                       <Select
                         value={task.priority}
                         onChange={(event) => {

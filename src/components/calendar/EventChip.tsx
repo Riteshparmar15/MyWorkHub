@@ -20,7 +20,7 @@ const typeStyles = {
   project:
     'bg-[color-mix(in_srgb,var(--warning)_14%,transparent)] text-warning border-[color-mix(in_srgb,var(--warning)_30%,transparent)]',
   event:
-    'bg-[color-mix(in_srgb,var(--brand-blue)_14%,transparent)] text-brand-blue border-brand-blue/30',
+    'bg-[color-mix(in_srgb,var(--brand-blue)_14%,transparent)] text-info border-brand-blue/30',
 } as const
 
 export function EventChip({

@@ -284,7 +284,7 @@ export function SettingsPage() {
       />
 
       {/* 1. Profile */}
-      <section className="rounded-lg border border-border bg-card p-5 shadow-card sm:p-6">
+      <section className="rounded-lg border border-border bg-card p-4 shadow-card sm:p-6">
         <h2 className="text-section-title text-foreground">Profile</h2>
         <p className="mt-0.5 text-meta">Displayed in the sidebar, header menu, and greeting.</p>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
@@ -317,7 +317,7 @@ export function SettingsPage() {
       </section>
 
       {/* 2. Security & Privacy */}
-      <section className="space-y-5 rounded-lg border border-border bg-card p-5 shadow-card sm:p-6">
+      <section className="space-y-5 rounded-lg border border-border bg-card p-4 shadow-card sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <ShieldCheck className="h-4 w-4 text-brand-blue" />

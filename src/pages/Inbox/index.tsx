@@ -203,7 +203,7 @@ export function InboxPage() {
         <Select
           value={typeFilter}
           onChange={(event) => setTypeFilter(event.target.value as InboxItemType | 'all')}
-          className="h-9 w-auto min-w-[150px]"
+          className="h-9 w-full sm:w-auto sm:min-w-[150px]"
           aria-label="Filter by item type"
         >
           <option value="all">All item types</option>

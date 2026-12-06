@@ -165,7 +165,7 @@ export function BusinessClientsPage() {
         <Select
           value={statusFilter}
           onChange={(event) => setStatusFilter(event.target.value as ClientStatus | 'all')}
-          className="h-9 w-auto min-w-[150px]"
+          className="h-9 w-full sm:w-auto sm:min-w-[150px]"
           aria-label="Filter by status"
         >
           <option value="all">All statuses</option>

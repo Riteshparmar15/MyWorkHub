@@ -64,8 +64,8 @@ export function AnalyticsPage() {
         description="Metrics and trends calculated directly from your stored workspace records."
         badge={`${range.startDate} → ${range.endDate}`}
         actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="flex rounded-md border border-border bg-card p-0.5">
+          <div className="flex max-w-full flex-wrap items-center gap-2">
+            <div className="flex max-w-full overflow-x-auto rounded-md border border-border bg-card p-0.5">
               {(
                 [
                   ['7d', '7 days'],
@@ -86,13 +86,13 @@ export function AnalyticsPage() {
               ))}
             </div>
             {preset === 'custom' ? (
-              <div className="flex items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-1.5">
                 <Input
                   type="date"
                   value={customStart}
                   onChange={(e) => e.target.value && setCustomStart(e.target.value)}
                   aria-label="Custom start date"
-                  className="h-9 w-[136px] text-xs"
+                  className="h-9 w-full text-xs sm:w-[136px]"
                 />
                 <span className="text-meta">to</span>
                 <Input
@@ -100,7 +100,7 @@ export function AnalyticsPage() {
                   value={customEnd}
                   onChange={(e) => e.target.value && setCustomEnd(e.target.value)}
                   aria-label="Custom end date"
-                  className="h-9 w-[136px] text-xs"
+                  className="h-9 w-full text-xs sm:w-[136px]"
                 />
               </div>
             ) : null}

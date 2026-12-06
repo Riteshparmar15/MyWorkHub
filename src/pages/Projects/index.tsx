@@ -141,7 +141,7 @@ export function ProjectsPage() {
           onChange={(event) =>
             setStatusFilter(event.target.value as ProjectStatus | 'all' | 'active_all')
           }
-          className="h-9 w-auto min-w-[140px]"
+          className="h-9 w-full sm:w-auto sm:min-w-[140px]"
           aria-label="Filter by status"
         >
           <option value="active_all">Active (no archive)</option>
@@ -155,7 +155,7 @@ export function ProjectsPage() {
         <Select
           value={categoryFilter}
           onChange={(event) => setCategoryFilter(event.target.value)}
-          className="h-9 w-auto min-w-[135px]"
+          className="h-9 w-full sm:w-auto sm:min-w-[135px]"
           aria-label="Filter by category"
         >
           <option value="all">All categories</option>

@@ -21,7 +21,7 @@ export function FilterBar({
   return (
     <div
       className={cn(
-        'flex flex-col gap-2 rounded-lg border border-border bg-card/80 p-2 sm:p-2.5 lg:flex-row lg:items-center',
+        'flex flex-col gap-2.5 rounded-lg border border-border bg-card/80 p-2.5 sm:p-3 lg:flex-row lg:items-center',
         className,
       )}
     >
@@ -31,12 +31,12 @@ export function FilterBar({
           value={search}
           onChange={(event) => onSearchChange(event.target.value)}
           placeholder={placeholder}
-          className="h-8 border-border bg-background pl-8 text-[13px] shadow-none"
+          className="h-9 border-border bg-background pl-8 text-[13px] shadow-none"
           aria-label={placeholder}
         />
       </div>
       {children ? (
-        <div className="flex flex-1 flex-wrap items-center gap-2">{children}</div>
+        <div className="grid flex-1 grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">{children}</div>
       ) : null}
     </div>
   )

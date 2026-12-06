@@ -1,5 +1,6 @@
 import { AnimatePresence } from 'framer-motion'
 import { TaskCard } from '@/components/tasks/TaskCard'
+import { Select } from '@/components/ui/select'
 import { statusLabel } from '@/lib/workspace-utils'
 import type { Client, Project, Task, TaskStatus } from '@/types'
 
@@ -27,7 +28,7 @@ export function TaskKanban({
   onMove,
 }: TaskKanbanProps) {
   return (
-    <div className="grid gap-4 xl:grid-cols-3">
+    <div className="grid gap-4 lg:grid-cols-3">
       {columns.map((status) => {
         const columnTasks = tasks.filter((task) => task.status === status)
         return (
@@ -69,6 +70,21 @@ export function TaskKanban({
                       onDelete={onDelete}
                       compact
                     />
+                    <div className="mt-1.5 flex items-center justify-end gap-2 lg:hidden">
+                      <span className="text-[11px] text-muted-foreground">Move to</span>
+                      <Select
+                        value={task.status}
+                        onChange={(event) => onMove(task.id, event.target.value as TaskStatus)}
+                        aria-label={`Move ${task.title} to column`}
+                        className="h-8 w-auto min-w-[120px] text-xs"
+                      >
+                        {columns.map((col) => (
+                          <option key={col} value={col}>
+                            {statusLabel(col)}
+                          </option>
+                        ))}
+                      </Select>
+                    </div>
                   </div>
                 ))}
               </AnimatePresence>

@@ -6,7 +6,6 @@ import { EmptyState } from '@/components/common/EmptyState'
 import { PageHeader } from '@/components/common/PageHeader'
 import { NoteCard } from '@/components/notes/NoteCard'
 import { NoteEditor } from '@/components/notes/NoteEditor'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
@@ -133,14 +132,11 @@ export function NotesPage() {
         }
       />
 
-      {/* Adaptive 3-area layout: 1) Folder/Tag sidebar, 2) Searchable list, 3) Editor */}
-      <div className="grid gap-4 lg:grid-cols-[210px_300px_minmax(0,1fr)] xl:grid-cols-[220px_330px_minmax(0,1fr)]">
-        {/* Area 1: Folder & tag sidebar (desktop) + compact mobile filter */}
+      {/* Adaptive 3-area layout: 1) Folder/Tag sidebar (xl+), 2) Searchable list, 3) Editor */}
+      <div className="grid gap-4 lg:grid-cols-[280px_minmax(0,1fr)] xl:grid-cols-[220px_320px_minmax(0,1fr)]">
+        {/* Area 1: Folder & tag sidebar (desktop xl+) */}
         <aside
-          className={cn(
-            'space-y-4 rounded-lg border border-border bg-card p-3 shadow-card',
-            mobilePane === 'editor' && 'hidden lg:block',
-          )}
+          className="hidden space-y-4 rounded-lg border border-border bg-card p-3 shadow-card xl:block"
           aria-label="Folders and tags"
         >
           <div>
@@ -268,12 +264,26 @@ export function NotesPage() {
               />
             </div>
 
-            <div className="flex items-center justify-between gap-2 lg:hidden">
+            <div className="grid grid-cols-2 items-center gap-2 xl:hidden">
+              <Select
+                value={folderScope}
+                onChange={(event) => setFolderScope(event.target.value as FolderScope)}
+                aria-label="Filter by folder"
+                className="h-9 w-full text-xs"
+              >
+                <option value="all">All notes ({notes.length})</option>
+                <option value="favourites">Favourites ({favouritesCount})</option>
+                {NOTE_CATEGORIES.map((category) => (
+                  <option key={category} value={category}>
+                    {category} ({folderCounts.get(category) ?? 0})
+                  </option>
+                ))}
+              </Select>
               <Select
                 value={tagFilter}
                 onChange={(event) => setTagFilter(event.target.value)}
                 aria-label="Filter by tag"
-                className="h-9 flex-1 text-xs"
+                className="h-9 w-full text-xs"
               >
                 <option value="all">All tags</option>
                 {allTags.map(([tag]) => (
@@ -282,7 +292,6 @@ export function NotesPage() {
                   </option>
                 ))}
               </Select>
-              <Badge variant="outline">{filtered.length} shown</Badge>
             </div>
           </div>
 

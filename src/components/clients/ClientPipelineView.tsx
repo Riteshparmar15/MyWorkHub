@@ -1,6 +1,7 @@
 import { Calendar } from 'lucide-react'
 import { getLastContactDate } from '@/components/clients/ClientCard'
 import { Badge } from '@/components/ui/badge'
+import { Select } from '@/components/ui/select'
 import { CLIENT_STATUSES, clientStatusLabel, formatShortDate } from '@/lib/workspace-utils'
 import type { Client, ClientStatus } from '@/types'
 
@@ -16,7 +17,7 @@ export function ClientPipelineView({
   onMoveStatus,
 }: ClientPipelineViewProps) {
   return (
-    <div className="grid gap-3 overflow-x-auto pb-2 md:grid-cols-2 xl:grid-cols-4 2xl:grid-cols-7">
+    <div className="grid gap-3 overflow-x-auto pb-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-7">
       {CLIENT_STATUSES.map((status) => {
         const columnClients = clients.filter((client) => client.status === status)
         const stageLabel =
@@ -75,6 +76,23 @@ export function ClientPipelineView({
                           ) : null}
                         </div>
                       </button>
+                      <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-border pt-2 lg:hidden">
+                        <span className="text-[11px] text-muted-foreground">Stage</span>
+                        <Select
+                          value={client.status}
+                          onChange={(event) =>
+                            onMoveStatus(client.id, event.target.value as ClientStatus)
+                          }
+                          aria-label={`Move ${client.businessName} stage`}
+                          className="h-8 w-auto min-w-[130px] text-xs"
+                        >
+                          {CLIENT_STATUSES.map((stage) => (
+                            <option key={stage} value={stage}>
+                              {stage === 'active_client' ? 'Active / Won' : clientStatusLabel(stage)}
+                            </option>
+                          ))}
+                        </Select>
+                      </div>
                     </div>
                   )
                 })

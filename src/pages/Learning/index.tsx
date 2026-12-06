@@ -350,7 +350,7 @@ export function LearningPage() {
         <Select
           value={categoryFilter}
           onChange={(event) => setCategoryFilter(event.target.value)}
-          className="h-9 w-auto min-w-[160px]"
+          className="h-9 w-full sm:w-auto sm:min-w-[160px]"
           aria-label="Filter by category"
         >
           <option value="all">All categories</option>
@@ -363,7 +363,7 @@ export function LearningPage() {
         <Select
           value={statusFilter}
           onChange={(event) => setStatusFilter(event.target.value as LearningStatus | 'all')}
-          className="h-9 w-auto min-w-[135px]"
+          className="h-9 w-full sm:w-auto sm:min-w-[135px]"
           aria-label="Filter by status"
         >
           <option value="all">All statuses</option>

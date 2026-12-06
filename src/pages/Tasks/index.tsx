@@ -301,7 +301,7 @@ export function TasksPage() {
         <Select
           value={statusFilter}
           onChange={(event) => setStatusFilter(event.target.value as TaskStatus | 'all' | 'active')}
-          className="h-9 w-auto min-w-[130px]"
+          className="h-9 w-full sm:w-auto sm:min-w-[130px]"
           aria-label="Filter by status"
         >
           <option value="active">Active (no archive)</option>
@@ -315,7 +315,7 @@ export function TasksPage() {
         <Select
           value={priorityFilter}
           onChange={(event) => setPriorityFilter(event.target.value as Priority | 'all')}
-          className="h-9 w-auto min-w-[120px]"
+          className="h-9 w-full sm:w-auto sm:min-w-[120px]"
           aria-label="Filter by priority"
         >
           <option value="all">All priorities</option>
@@ -328,7 +328,7 @@ export function TasksPage() {
         <Select
           value={categoryFilter}
           onChange={(event) => setCategoryFilter(event.target.value)}
-          className="h-9 w-auto min-w-[130px]"
+          className="h-9 w-full sm:w-auto sm:min-w-[130px]"
           aria-label="Filter by category"
         >
           <option value="all">All categories</option>
@@ -341,7 +341,7 @@ export function TasksPage() {
         <Select
           value={projectFilter}
           onChange={(event) => setProjectFilter(event.target.value)}
-          className="h-9 w-auto min-w-[140px]"
+          className="h-9 w-full sm:w-auto sm:min-w-[140px]"
           aria-label="Filter by project"
         >
           <option value="all">All projects</option>
@@ -355,7 +355,7 @@ export function TasksPage() {
         <Select
           value={clientFilter}
           onChange={(event) => setClientFilter(event.target.value)}
-          className="h-9 w-auto min-w-[140px]"
+          className="h-9 w-full sm:w-auto sm:min-w-[140px]"
           aria-label="Filter by client"
         >
           <option value="all">All clients</option>
@@ -370,7 +370,7 @@ export function TasksPage() {
           <Select
             value={groupBy}
             onChange={(event) => setGroupBy(event.target.value as GroupMode)}
-            className="h-9 w-auto min-w-[135px]"
+            className="h-9 w-full sm:w-auto sm:min-w-[135px]"
             aria-label="Group tasks"
           >
             <option value="none">Group: None</option>
@@ -381,7 +381,7 @@ export function TasksPage() {
         <Select
           value={sort}
           onChange={(event) => setSort(event.target.value as SortMode)}
-          className="h-9 w-auto min-w-[135px]"
+          className="h-9 w-full sm:w-auto sm:min-w-[135px]"
           aria-label="Sort tasks"
         >
           <option value="priority">Sort: Priority</option>

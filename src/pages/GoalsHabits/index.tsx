@@ -106,7 +106,7 @@ export function GoalsHabitsPage() {
   }, [searchParams, setSearchParams])
 
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-5 sm:space-y-6">
+    <div className="mx-auto w-full max-w-[1440px] space-y-4 sm:space-y-5">
       <PageHeader
         title="Goals & Habits"
         description="Build consistency with goals, streaks, and motivating progress feedback."

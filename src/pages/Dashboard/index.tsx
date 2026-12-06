@@ -235,14 +235,14 @@ export function DashboardPage() {
         </section>
       ) : null}
 
-      {/* Modular Bento Grid — 12-col Desktop / 2-col Tablet / 1-col Mobile */}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-12">
+      {/* Modular Bento Grid — 12-col Desktop (xl+) / 2-col Tablet & Laptop / 1-col Mobile */}
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-12">
         {/* 1. Priority Tasks — Large 2x2 Hero Tile */}
         <PriorityTasksTile
           tasks={tasks}
           projects={projects}
           index={0}
-          className="md:col-span-2 lg:col-span-6 lg:row-span-2"
+          className="md:col-span-2 xl:col-span-6 xl:row-span-2"
           onQuickAdd={handleQuickAddTask}
           onToggleComplete={handleToggleTask}
           onOpenTask={handleOpenTask}
@@ -263,7 +263,7 @@ export function DashboardPage() {
           blocks={todayBlocks}
           events={calendarEvents}
           index={1}
-          className="md:col-span-1 lg:col-span-3 lg:row-span-2"
+          className="md:col-span-1 xl:col-span-3 xl:row-span-2"
           onAddBlock={(block) => {
             addTimeBlock(today, block)
             toast.success('Time block added')
@@ -278,7 +278,7 @@ export function DashboardPage() {
         <FocusTimerTile
           tasks={tasks}
           index={2}
-          className="md:col-span-1 lg:col-span-3"
+          className="md:col-span-1 xl:col-span-3"
           onOpenDistractionFree={(task) => {
             setFocusTask(task)
             setFocusOpen(true)
@@ -290,14 +290,14 @@ export function DashboardPage() {
           projects={projects}
           tasks={tasks}
           index={3}
-          className="md:col-span-1 lg:col-span-3"
+          className="md:col-span-1 xl:col-span-3"
         />
 
         {/* 5. Quick Notes / Capture — 1x1 Tile */}
         <QuickNotesTile
           notes={notes}
           index={4}
-          className="md:col-span-1 lg:col-span-4"
+          className="md:col-span-1 xl:col-span-4"
           onCreateNote={(draft) => {
             addNote(draft)
             toast.success('Note saved locally')
@@ -313,7 +313,7 @@ export function DashboardPage() {
           goals={goals}
           habits={habits}
           index={5}
-          className="md:col-span-1 lg:col-span-4"
+          className="md:col-span-1 xl:col-span-4"
           onToggleHabit={(habitId) => {
             toggleHabitDate(habitId)
             toast.message('Habit updated')
@@ -331,7 +331,7 @@ export function DashboardPage() {
         <InboxCaptureTile
           items={inbox}
           index={6}
-          className="md:col-span-1 lg:col-span-4"
+          className="md:col-span-1 xl:col-span-4"
           onCapture={(content) => {
             captureInbox(content, 'idea')
             toast.success('Captured to Inbox')
@@ -356,7 +356,7 @@ export function DashboardPage() {
           shippedCount={completedInRangeCount}
           rangeLabel={DASHBOARD_RANGE_LABELS[range]}
           index={7}
-          className="md:col-span-2 lg:col-span-12"
+          className="md:col-span-2 xl:col-span-12"
         />
       </div>
 

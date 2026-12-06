@@ -34,11 +34,11 @@ const SheetContent = React.forwardRef<
     <DialogPrimitive.Content
       ref={ref}
       className={cn(
-        'fixed z-50 flex h-full flex-col gap-4 bg-sidebar shadow-dialog ease-out data-[state=closed]:duration-200 data-[state=open]:duration-[220ms] data-[state=open]:animate-in data-[state=closed]:animate-out',
+        'fixed z-50 flex h-full flex-col gap-4 bg-card text-foreground shadow-dialog ease-out data-[state=closed]:duration-200 data-[state=open]:duration-[220ms] data-[state=open]:animate-in data-[state=closed]:animate-out',
         side === 'left' &&
-          'inset-y-0 left-0 w-[min(100%,15rem)] border-r border-sidebar-border data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left',
+          'inset-y-0 left-0 w-[min(100%,15rem)] border-r border-border data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left',
         side === 'right' &&
-          'inset-y-0 right-0 w-[min(100%,22rem)] border-l border-sidebar-border data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right',
+          'inset-y-0 right-0 w-[min(100%,22rem)] border-l border-border data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right',
         className,
       )}
       {...props}

@@ -184,8 +184,8 @@ export function CalendarPage() {
         description="View task due dates, project deadlines, and scheduled events."
         badge={`${filteredEvents.length} items`}
         actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="flex rounded-md border border-border bg-card p-0.5">
+          <div className="flex max-w-full flex-wrap items-center gap-2">
+            <div className="flex max-w-full overflow-x-auto rounded-md border border-border bg-card p-0.5">
               {(['month', 'week', 'day', 'agenda'] as CalendarView[]).map((mode) => (
                 <Button
                   key={mode}
@@ -242,7 +242,7 @@ export function CalendarPage() {
               >
                 <ChevronLeft className="h-4 w-4" />
               </Button>
-              <h2 className="min-w-44 text-center text-section-title text-foreground sm:text-left">
+              <h2 className="min-w-0 flex-1 truncate text-center text-section-title text-foreground sm:min-w-44 sm:flex-none sm:text-left">
                 {title}
               </h2>
               <Button
@@ -265,7 +265,7 @@ export function CalendarPage() {
             value={projectFilter}
             onChange={(event) => setProjectFilter(event.target.value)}
             aria-label="Filter by project"
-            className="h-9 w-auto min-w-[140px]"
+            className="h-9 w-full sm:w-auto sm:min-w-[140px]"
           >
             <option value="all">All projects</option>
             {projects.map((project) => (
@@ -278,7 +278,7 @@ export function CalendarPage() {
             value={categoryFilter}
             onChange={(event) => setCategoryFilter(event.target.value)}
             aria-label="Filter by category"
-            className="h-9 w-auto min-w-[130px]"
+            className="h-9 w-full sm:w-auto sm:min-w-[130px]"
           >
             <option value="all">All categories</option>
             {TASK_CATEGORIES.map((category) => (
@@ -291,7 +291,7 @@ export function CalendarPage() {
         </div>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[1.7fr_1fr]">
+      <div className="grid gap-4 xl:grid-cols-[1.75fr_1fr]">
         <motion.section
           key={view + title}
           initial={{ opacity: 0, y: 6 }}
@@ -319,10 +319,14 @@ export function CalendarPage() {
                   return (
                     <div
                       key={key}
+                      onClick={() => {
+                        setSelectedDate(key)
+                        setCursor(day)
+                      }}
                       onDragOver={(dragEvent) => dragEvent.preventDefault()}
                       onDrop={(dragEvent) => handleDropOnDate(dragEvent, key)}
                       className={cn(
-                        'min-h-[68px] min-w-0 rounded-md border p-1 transition-ui sm:min-h-24 sm:p-1.5',
+                        'min-h-[68px] min-w-0 cursor-pointer rounded-md border p-1 transition-ui sm:min-h-24 sm:p-1.5',
                         inMonth
                           ? 'border-border bg-surface-secondary/40'
                           : 'border-transparent bg-muted/20 opacity-60',

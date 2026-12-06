@@ -14,9 +14,9 @@ const buttonVariants = cva(
           'border border-border bg-card text-foreground hover:bg-hover hover:border-border',
         ghost: 'text-foreground hover:bg-hover',
         soft: 'bg-soft text-brand-midnight hover:bg-nav-active dark:text-accent-foreground',
-        mint: 'bg-brand-teal text-white hover:opacity-90',
-        destructive: 'bg-destructive text-white hover:opacity-90',
-        link: 'h-auto rounded-none p-0 text-secondary underline-offset-4 hover:underline active:scale-100',
+        mint: 'bg-success text-white hover:opacity-90 dark:bg-brand-teal dark:text-[#042f2e]',
+        destructive: 'bg-destructive text-white hover:opacity-90 dark:bg-red-600 dark:hover:bg-red-500',
+        link: 'h-auto rounded-none p-0 text-primary underline-offset-4 hover:underline active:scale-100 dark:text-brand-blue',
       },
       size: {
         default: 'h-10 px-4',

@@ -56,6 +56,7 @@
 
 /* ── Light theme — Modern Bento (Warm Off-White + Indigo + Soft Teal) ── */
 :root {
+  color-scheme: light;
   /* Brand */
   --brand-midnight: #141721;
   --brand-blue: #6366f1; /* Modern Indigo */
@@ -85,8 +86,8 @@
   --card-foreground: #111827;
   --popover-foreground: #111827;
   --text-secondary: #4b5563;
-  --text-muted: #6b7280;
-  --muted-foreground: #6b7280;
+  --text-muted: #57606f;
+  --muted-foreground: #57606f;
   --sidebar-foreground: #e5e7eb;
 
   /* Actions */
@@ -106,8 +107,8 @@
   --destructive: #dc2626;
 
   /* Chrome */
-  --border: #e6e4dd;
-  --input: #dcd9d0;
+  --border: #dcd9cf;
+  --input: #cbc7bc;
   --ring: #6366f1;
   --sidebar-border: #252837;
   --sidebar-accent: rgba(99, 102, 241, 0.16);
@@ -150,6 +151,7 @@
 
 /* ── Dark theme — Soft Dark Bento ────────────────────────── */
 .dark {
+  color-scheme: dark;
   --brand-midnight: #f4f4f6;
   --brand-blue: #818cf8; /* Soft Indigo */
   --brand-teal: #2dd4bf; /* Soft Teal */
@@ -178,8 +180,8 @@
   --muted-foreground: #9ca3af;
   --sidebar-foreground: #e5e7eb;
 
-  --primary: #6366f1;
-  --primary-hover: #818cf8;
+  --primary: #5b5ef0;
+  --primary-hover: #4f46e5;
   --primary-foreground: #ffffff;
   --secondary: #818cf8;
   --secondary-foreground: #111318;
@@ -192,8 +194,8 @@
   --info: #818cf8;
   --destructive: #ef4444;
 
-  --border: #282d39;
-  --input: #343a49;
+  --border: #2d3342;
+  --input: #3b4254;
   --ring: #818cf8;
   --sidebar-border: #232734;
   --sidebar-accent: rgba(129, 140, 248, 0.18);
@@ -243,6 +245,23 @@
   :focus-visible {
     outline: 2px solid color-mix(in srgb, var(--ring) 65%, transparent);
     outline-offset: 2px;
+  }
+
+  button,
+  a,
+  select,
+  input,
+  textarea {
+    touch-action: manipulation;
+  }
+
+  /* Prevent iOS Safari forced zoom when focusing form fields on small mobile screens */
+  @media (max-width: 639px) {
+    input:not([type='checkbox']):not([type='radio']),
+    select,
+    textarea {
+      font-size: 16px;
+    }
   }
 }
 

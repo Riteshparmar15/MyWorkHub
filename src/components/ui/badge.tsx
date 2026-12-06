@@ -9,8 +9,8 @@ const badgeVariants = cva(
       variant: {
         default: 'border-transparent bg-primary text-primary-foreground',
         secondary: 'border-transparent bg-soft text-accent-foreground',
-        outline: 'border-border text-secondary',
-        mint: 'border-transparent bg-secondary/15 text-secondary',
+        outline: 'border-border text-text-secondary',
+        mint: 'border-transparent bg-[color-mix(in_srgb,var(--success)_14%,transparent)] text-success',
         info: 'border-transparent bg-[color-mix(in_srgb,var(--info)_14%,transparent)] text-info',
         success:
           'border-transparent bg-[color-mix(in_srgb,var(--success)_14%,transparent)] text-success',
