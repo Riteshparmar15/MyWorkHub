@@ -1,6 +1,15 @@
 import { Search } from 'lucide-react'
 import { useTheme } from 'next-themes'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type MouseEvent as ReactMouseEvent,
+} from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import {
@@ -14,6 +23,10 @@ import { Input } from '@/components/ui/input'
 import { useSidebar } from '@/hooks/useSidebar'
 import { prefetchRoute } from '@/lib/lazy-pages'
 import { navigation, quickCreateActions } from '@/lib/navigation'
+import {
+  computeNextSearchIndex,
+  scrollSearchOptionIntoView,
+} from '@/lib/search-command-utils'
 import { cn } from '@/lib/utils'
 import { useWorkspace } from '@/providers/WorkspaceProvider'
 
@@ -267,94 +280,184 @@ export function SearchCommand({ open, onOpenChange }: SearchCommandProps) {
   ])
 
   const grouped = useMemo(() => {
-    const map = new Map<string, SearchResult[]>()
-    for (const item of results) {
+    const map = new Map<string, Array<{ item: SearchResult; index: number }>>()
+    results.forEach((item, index) => {
       const list = map.get(item.group) ?? []
-      list.push(item)
+      list.push({ item, index })
       map.set(item.group, list)
-    }
+    })
     return GROUP_ORDER.map((group) => ({ group, items: map.get(group) ?? [] })).filter(
       (entry) => entry.items.length > 0,
     )
   }, [results])
 
-  useEffect(() => {
-    if (!open) {
-      setQuery('')
-      setActiveIndex(0)
-    }
-  }, [open])
-
-  useEffect(() => {
-    setActiveIndex(0)
-  }, [query])
+  const safeActiveIndex =
+    results.length === 0 ? -1 : Math.min(Math.max(activeIndex, 0), results.length - 1)
+  const activeItem = safeActiveIndex >= 0 ? results[safeActiveIndex] : undefined
 
   const openRef = useRef(open)
-  openRef.current = open
+  const resultsContainerRef = useRef<HTMLDivElement>(null)
+  const optionRefs = useRef<Map<string, HTMLButtonElement>>(new Map())
+  const pendingScrollRef = useRef(false)
+  const isKeyboardNavRef = useRef(false)
+  const suppressPointerUntilRef = useRef(0)
+  const lastPointerRef = useRef<{ x: number; y: number } | null>(null)
+
+  useEffect(() => {
+    openRef.current = open
+  }, [open])
+
+  const handleOpenChange = useCallback(
+    (nextOpen: boolean) => {
+      if (!nextOpen) {
+        setQuery('')
+        setActiveIndex(0)
+        pendingScrollRef.current = false
+        isKeyboardNavRef.current = false
+      }
+      onOpenChange(nextOpen)
+    },
+    [onOpenChange],
+  )
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault()
-        onOpenChange(!openRef.current)
+        handleOpenChange(!openRef.current)
       }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [onOpenChange])
+  }, [handleOpenChange])
+
+  useLayoutEffect(() => {
+    if (!open) return
+    const container = resultsContainerRef.current
+    if (container) {
+      container.scrollTop = 0
+    }
+    pendingScrollRef.current = false
+  }, [query, open])
+
+  useLayoutEffect(() => {
+    if (!open || !pendingScrollRef.current) return
+    pendingScrollRef.current = false
+    const container = resultsContainerRef.current
+    if (!container || !activeItem) return
+    const optionEl = optionRefs.current.get(activeItem.id)
+    if (!optionEl) return
+    scrollSearchOptionIntoView(container, optionEl, safeActiveIndex, results.length)
+  }, [open, activeItem, safeActiveIndex, results.length])
 
   const runItem = (item: SearchResult) => {
     if (item.action) {
       item.action()
-      onOpenChange(false)
+      handleOpenChange(false)
       return
     }
     if (item.href) {
       prefetchRoute(item.href)
       navigate(item.href)
-      onOpenChange(false)
+      handleOpenChange(false)
     }
   }
 
+  const handleDialogKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    const target = event.target
+    const isInputTarget = target instanceof HTMLInputElement
+
+    const nextIndex = computeNextSearchIndex(
+      safeActiveIndex,
+      results.length,
+      event.key,
+      !isInputTarget,
+    )
+
+    if (nextIndex !== null) {
+      event.preventDefault()
+      isKeyboardNavRef.current = true
+      suppressPointerUntilRef.current = Date.now() + 120
+      if (nextIndex === safeActiveIndex) {
+        const container = resultsContainerRef.current
+        const optionEl = activeItem ? optionRefs.current.get(activeItem.id) : undefined
+        if (container && optionEl) {
+          scrollSearchOptionIntoView(container, optionEl, safeActiveIndex, results.length)
+        }
+      } else {
+        pendingScrollRef.current = true
+        setActiveIndex(nextIndex)
+      }
+      return
+    }
+
+    if (event.key === 'Enter' && activeItem) {
+      const isCloseButton =
+        target instanceof HTMLElement &&
+        Boolean(target.closest('button')) &&
+        !target.closest('#search-command-results')
+      if (isCloseButton) return
+      event.preventDefault()
+      runItem(activeItem)
+    }
+  }
+
+  const handleOptionMouseMove = (
+    event: ReactMouseEvent<HTMLButtonElement>,
+    index: number,
+    href?: string,
+  ) => {
+    const prev = lastPointerRef.current
+    lastPointerRef.current = { x: event.clientX, y: event.clientY }
+    if (Date.now() < suppressPointerUntilRef.current) return
+    if (prev && prev.x === event.clientX && prev.y === event.clientY) return
+    isKeyboardNavRef.current = false
+    setActiveIndex(index)
+    if (href) prefetchRoute(href)
+  }
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="gap-0 overflow-hidden p-0 sm:max-w-lg">
+    <Dialog open={open} onOpenChange={handleOpenChange}>
+      <DialogContent
+        onKeyDown={handleDialogKeyDown}
+        className="flex flex-col gap-0 overflow-hidden p-0 sm:max-w-lg sm:p-0"
+      >
         <DialogHeader className="sr-only">
           <DialogTitle>Search MyWorkHub</DialogTitle>
           <DialogDescription>
             Jump to pages, tasks, projects, notes, clients, learning, journal, or actions
           </DialogDescription>
         </DialogHeader>
-        <div className="flex items-center gap-2 border-b border-border px-3">
+        <div className="flex shrink-0 items-center gap-2 border-b border-border px-3 pr-12">
           <Search className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
           <Input
             autoFocus
             value={query}
-            onChange={(event) => setQuery(event.target.value)}
+            onChange={(event) => {
+              setQuery(event.target.value)
+              setActiveIndex(0)
+            }}
             placeholder="Search records, pages, or run an action..."
             className="h-11 border-0 bg-transparent shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
+            role="combobox"
+            aria-expanded={open}
             aria-autocomplete="list"
             aria-controls="search-command-results"
-            onKeyDown={(event) => {
-              if (event.key === 'ArrowDown') {
-                event.preventDefault()
-                setActiveIndex((index) => Math.min(index + 1, Math.max(results.length - 1, 0)))
-              }
-              if (event.key === 'ArrowUp') {
-                event.preventDefault()
-                setActiveIndex((index) => Math.max(index - 1, 0))
-              }
-              if (event.key === 'Enter' && results[activeIndex]) {
-                event.preventDefault()
-                runItem(results[activeIndex])
-              }
-            }}
+            aria-activedescendant={activeItem ? `search-option-${activeItem.id}` : undefined}
           />
           <kbd className="hidden rounded border border-border bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground sm:inline-block">
             ESC
           </kbd>
         </div>
-        <div id="search-command-results" className="max-h-80 overflow-y-auto p-1.5" role="listbox">
+        <div
+          ref={resultsContainerRef}
+          id="search-command-results"
+          className="min-h-0 max-h-80 flex-initial overflow-y-auto p-1.5"
+          role="listbox"
+          onWheel={() => {
+            isKeyboardNavRef.current = false
+          }}
+        >
           {results.length === 0 ? (
             <p className="px-3 py-10 text-center text-body text-muted-foreground">
               No matches. Try a page, task, project, note, client, or action.
@@ -363,18 +466,31 @@ export function SearchCommand({ open, onOpenChange }: SearchCommandProps) {
             grouped.map(({ group, items }) => (
               <div key={group} className="mb-1">
                 <p className="text-label px-2.5 py-1.5">{group}</p>
-                {items.map((item) => {
-                  const index = results.findIndex((result) => result.id === item.id)
-                  const isActive = index === activeIndex
+                {items.map(({ item, index }) => {
+                  const isActive = index === safeActiveIndex
                   return (
                     <button
                       key={item.id}
+                      id={`search-option-${item.id}`}
+                      ref={(node) => {
+                        if (node) {
+                          optionRefs.current.set(item.id, node)
+                        } else {
+                          optionRefs.current.delete(item.id)
+                        }
+                      }}
                       type="button"
+                      tabIndex={-1}
                       role="option"
                       aria-selected={isActive}
-                      onMouseEnter={() => {
+                      onMouseEnter={(event) => {
+                        if (isKeyboardNavRef.current) return
+                        lastPointerRef.current = { x: event.clientX, y: event.clientY }
                         setActiveIndex(index)
                         if (item.href) prefetchRoute(item.href)
+                      }}
+                      onMouseMove={(event) => {
+                        handleOptionMouseMove(event, index, item.href)
                       }}
                       onClick={() => runItem(item)}
                       className={cn(
@@ -397,7 +513,7 @@ export function SearchCommand({ open, onOpenChange }: SearchCommandProps) {
             ))
           )}
         </div>
-        <div className="border-t border-border px-3 py-2 text-[11px] text-muted-foreground">
+        <div className="shrink-0 border-t border-border px-3 py-2 text-[11px] text-muted-foreground">
           <span className="hidden sm:inline">
             ↑↓ navigate · Enter run · Ctrl/Cmd+K toggle · ? shortcuts
           </span>
